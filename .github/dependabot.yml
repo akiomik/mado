@@ -9,6 +9,20 @@ updates:
     directory: "/" # Location of package manifests
     schedule:
       interval: "weekly"
+    # Wait a week after a release before proposing it, so a broken or
+    # compromised version is usually found first. Security updates are not
+    # delayed.
+    cooldown:
+      default-days: 7
+    groups:
+      # Minor and patch updates arrive together; a major update stays in its
+      # own pull request so it can be judged on its own.
+      dependencies:
+        patterns:
+          - "*"
+        update-types:
+          - "minor"
+          - "patch"
 
   - package-ecosystem: "github-actions"
     directory: "/" # Location of workflow files
