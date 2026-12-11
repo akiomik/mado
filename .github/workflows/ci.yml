@@ -113,7 +113,7 @@ jobs:
       - name: Install Rust toolchain
         uses: actions-rust-lang/setup-rust-toolchain@v2.0.1
       - name: Install cargo-llvm-cov
-        uses: taiki-e/install-action@v2.90.5
+        uses: taiki-e/install-action@v2.90.13
         with:
           tool: cargo-llvm-cov
       - name: Generate code coverage
