@@ -23,6 +23,10 @@ jobs:
             HOMEBREW_TAP_NAME: akiomik/mado
       - name: Rename akiomik/mado to akiomik/homebrew-mado
         run: mv /opt/homebrew/Library/Taps/akiomik/mado /opt/homebrew/Library/Taps/akiomik/homebrew-mado
+      # NOTE: Homebrew refuses to load formulae from a tap it has not been told to
+      #       trust, and this tap is the repository under test.
+      - name: Trust akiomik/mado
+        run: brew trust akiomik/mado
       - name: Checkout repository for updating HEAD
         uses: actions/checkout@v7.0.1
       - name: Show the latest commit
