@@ -12,15 +12,15 @@ workflows:
         - 'actions/checkout@v7.0.1'
     '.github/workflows/ci-pkg.yml':
         - 'actions/checkout@v7.0.1'
-        - 'cachix/install-nix-action@v32.1.0'
-        - 'homebrew/actions@2026.12.07.1'
+        - 'cachix/install-nix-action@v32.1.1'
+        - 'homebrew/actions@2026.12.14.1'
     '.github/workflows/ci.yml':
         - 'actions-rust-lang/setup-rust-toolchain@v2.0.1'
         - 'actions/checkout@v7.0.1'
         - 'actions/download-artifact@v8.0.2'
         - 'actions/upload-artifact@v7.0.2'
         - 'codecov/codecov-action@v7.1.1'
-        - 'taiki-e/install-action@v2.90.16'
+        - 'taiki-e/install-action@v2.91.1'
     '.github/workflows/taplo.yml':
         - 'actions/checkout@v7.0.1'
     '.github/workflows/typos.yml':
@@ -56,9 +56,9 @@ dependencies:
         commit: 'sha1-cf430e030ddbb5b0abf93d22962f4752f3646cd9'
         owner_id: 44036562
         repo_id: 192625955
-    'cachix/install-nix-action@v32.1.0':
-        ref: 'v32.1.0'
-        commit: 'sha1-382a9ed9481c7c1f94f68b72ef105b3417c73877'
+    'cachix/install-nix-action@v32.1.1':
+        ref: 'v32.1.1'
+        commit: 'sha1-f0447bf06aa65bf41cbcb8dc59be1676534b620c'
         owner_id: 36824654
         repo_id: 212301524
     'codecov/codecov-action@v7.1.1':
@@ -73,9 +73,9 @@ dependencies:
         commit: 'sha1-530a344fe896d73d3051f14d9985d10463c95fba'
         owner_id: 36412122
         repo_id: 181782286
-    'homebrew/actions@2026.12.07.1':
-        ref: '2026.12.07.1'
-        commit: 'sha1-b5774e604ae5b43db5b6eb59a831cb604f1ce660'
+    'homebrew/actions@2026.12.14.1':
+        ref: '2026.12.14.1'
+        commit: 'sha1-9938643fc0d849caeb9950072e7d54294e160eb2'
         owner_id: 1503512
         repo_id: 202511568
     'swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0':
@@ -83,8 +83,8 @@ dependencies:
         commit: 'sha1-d1527c8f67ef9af357290475d4af4b0fab8f12e0'
         owner_id: 580492
         repo_id: 298565987
-    'taiki-e/install-action@v2.90.16':
-        ref: 'v2.90.16'
-        commit: 'sha1-ba5e746c23a7afe3397118297613968c6e2d46e6'
+    'taiki-e/install-action@v2.91.1':
+        ref: 'v2.91.1'
+        commit: 'sha1-062d82859d20a0f57c83c675991076a8024f2d02'
         owner_id: 43724913
         repo_id: 442947557
