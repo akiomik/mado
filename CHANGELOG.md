@@ -19,6 +19,9 @@ parsed and therefore what gets reported.
 
 ### Fixed
 
+- Recognize bare carriage returns as Markdown line endings. MD009 and other
+  line-based rules report the correct line numbers, and MD047 accepts a final
+  carriage return (#453)
 - MD004, MD005, MD006, MD007, MD029, MD030 and MD041: end a list item's position
   at the end of its line when the item ends with a thematic break followed by a
   blank line. The end fell short of the line, and could come before the start.
