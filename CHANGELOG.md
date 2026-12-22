@@ -28,7 +28,7 @@ parsed and therefore what gets reported.
 - MD037: report spaced emphasis whose markers are written on either side of a
   code span, raw HTML, a link or an image. Each of those splits the text around
   it into two nodes, and the rule searched one node at a time, so it never saw
-  the two markers together (#409)
+  the two markers together (#540)
 
 ## [0.4.0] - 2026-10-27
 
