@@ -680,6 +680,29 @@ mod tests {
         Ok(())
     }
 
+    // An inline written over more than one line has no single column range to
+    // stand in for, so it ends a run: markers on either side of it are not
+    // read as one pair, while a pair after it on its own line still is.
+    #[test]
+    fn check_errors_with_inline_over_two_lines() -> Result<()> {
+        let text = indoc! {"
+            x ** `c
+            d` y ** e ** z
+
+            x ** [a
+            b](c) ** y
+        "}
+        .to_owned();
+        let path = Path::new("test.md").to_path_buf();
+        let arena = Arena::new();
+        let doc = Document::new(&arena, path.clone(), text)?;
+        let rule = MD037::new();
+        let actual = rule.check(&doc)?;
+        let expected = vec![rule.to_violation(path, Sourcepos::from((2, 6, 2, 12)))];
+        assert_eq!(actual, expected);
+        Ok(())
+    }
+
     // Each text node that holds a pair on its own is still reported for it,
     // rather than the run reporting one span across both.
     #[test]
