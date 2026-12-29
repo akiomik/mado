@@ -2,6 +2,9 @@
 
 Thanks for your interest in mado!
 
+[DESIGN.md](DESIGN.md) says what mado is and how a question about a rule is
+settled. Read it before changing what a rule reports.
+
 ## Development
 
 The toolchain is pinned by `rust-toolchain.toml`, so a rustup installation picks
