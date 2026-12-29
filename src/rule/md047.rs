@@ -32,7 +32,7 @@ impl RuleLike for MD047 {
 
     #[inline]
     fn check(&self, doc: &Document) -> Result<Vec<Violation>> {
-        if doc.text.is_empty() || doc.text.ends_with('\n') {
+        if doc.text.is_empty() || doc.text.ends_with(['\r', '\n']) {
             return Ok(vec![]);
         }
 
@@ -82,6 +82,23 @@ mod tests {
         let actual = rule.check(&doc)?;
         let expected = vec![];
         assert_eq!(actual, expected);
+        Ok(())
+    }
+
+    #[test]
+    fn check_carriage_return_endings() -> Result<()> {
+        let arena = Arena::new();
+        let path = Path::new("test.md").to_path_buf();
+        let rule = MD047::new();
+
+        for text in ["Some text\r", "Some text\r\r", "Some text\r\n"] {
+            let doc = Document::new(&arena, path.clone(), text.to_owned())?;
+            assert!(rule.check(&doc)?.is_empty(), "{text:?}");
+        }
+
+        let doc = Document::new(&arena, path.clone(), "Some text\r\n\rLast".to_owned())?;
+        let expected = vec![rule.to_violation(path, Sourcepos::from((3, 1, 3, 5)))];
+        assert_eq!(rule.check(&doc)?, expected);
         Ok(())
     }
 

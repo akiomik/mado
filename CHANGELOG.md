@@ -30,6 +30,9 @@ parsed and therefore what gets reported.
 ### Fixed
 
 - MD005 no longer overflows the stack on deeply nested block quotes (#488)
+- A bare `\r` ends a line, as in CommonMark. Rules that read a document's lines
+  took a file written with `\r` alone as one line, so MD009 missed trailing spaces
+  there and MD047 was reported on a file that ends with a line ending (#537)
 - MD004, MD005, MD006, MD007, MD029, MD030 and MD041: end a list item's position
   at the end of its line when the item ends with a thematic break followed by a
   blank line. The end fell short of the line, and could come before the start.
