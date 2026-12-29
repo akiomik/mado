@@ -2,6 +2,9 @@
 
 Thanks for your interest in mado!
 
+[DESIGN.md](DESIGN.md) says what mado is and how a question about a rule is
+settled. Read it before changing what a rule reports.
+
 ## Development
 
 The toolchain is pinned by `rust-toolchain.toml`, so a rustup installation picks
@@ -20,6 +23,14 @@ vendored libFuzzer before anything of mado's is looked at. A machine without one
 fails inside that build rather than in anything the change touched. `just test`
 does not need a C++ one, for the `false`s in `fuzz/Cargo.toml`, and neither does
 CI's coverage job. CI's Clippy job installs `g++` on a runner that has none.
+
+## Issues and pull requests
+
+- Open an issue before writing a new rule, a new option, or a change to what an
+  existing one is meant to do, so that it can be agreed on first. A pull request
+  without one is still read, but it may not be merged.
+- Anything else can come straight in as a pull request. A bug fix may change what
+  mado reports; add a test that fails without the fix.
 
 ## Changing a configuration key's shape
 

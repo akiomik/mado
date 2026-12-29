@@ -13,22 +13,47 @@ parsed and therefore what gets reported.
 
 ## [Unreleased]
 
-### Changed
-
-- Update the Markdown parser (`comrak`) from 0.57.0 to 0.59.0 (#518)
-
 ### Fixed
 
-- MD004, MD005, MD006, MD007, MD029, MD030 and MD041: end a list item's position
-  at the end of its line when the item ends with a thematic break followed by a
-  blank line. The end fell short of the line, and could come before the start.
-  MD041 reports the list, which ends where its last item does. No output format
-  prints the end; it is for a library caller reading `Violation::position()`
-  (#518)
 - MD037: report spaced emphasis whose markers are written on either side of a
   code span, raw HTML, a link or an image. Each of those splits the text around
   it into two nodes, and the rule searched one node at a time, so it never saw
   the two markers together (#540)
+
+## [0.5.0] - 2026-12-29
+
+### Changed
+
+- Update the Markdown parser (`comrak`) from 0.57.0 to 0.59.0 (#518)
+- **Breaking:** MD005 compares lists only where they can share a column: lists of
+  the same kind, equally deep, in items whose content starts in the same column.
+  A sublist aligned with its parent is no longer reported because another parent
+  has a wider marker. Bullet lists with a bullet above are not compared with each
+  other, since MD007 says where each of them starts. In a misaligned list, the
+  report can move to another item (#488)
+- **Breaking:** MD007 measures a bullet from the nearest bullet above it, as
+  `mdl` does, instead of from the item it is in. A bullet with only ordered items
+  above it is no longer reported. A bullet whose parent's content starts past
+  `indent` passes at that content, where no column passed before. A bullet in an
+  ordered item that is itself in a bullet can be reported for the first time.
+  With the default `indent`, `* c` below passed in column 7 and now passes in
+  column 6, where the text of `1. b` starts (#544):
+
+  ```markdown
+  * a
+    1. b
+       * c
+  ```
+
+### Fixed
+
+- MD004, MD005, MD029 and MD030: no longer overflow the stack on deeply nested
+  block quotes, which ended the run without a result for any file (#488, and #548
+  from #524)
+- A bare `\r` ends a line, as in CommonMark. Rules that read a document's lines
+  took a file written with `\r` alone as one line, so MD009 missed trailing spaces
+  there and MD047 was reported on a file that ends with a line ending (#547 from
+  #537)
 
 ## [0.4.0] - 2026-10-27
 
@@ -297,7 +322,8 @@ parsed and therefore what gets reported.
 
 [Keep a Changelog]: https://keepachangelog.com/en/1.1.0/
 [Semantic Versioning]: https://semver.org/spec/v2.0.0.html
-[Unreleased]: https://github.com/akiomik/mado/compare/v0.4.0...HEAD
+[Unreleased]: https://github.com/akiomik/mado/compare/v0.5.0...HEAD
+[0.5.0]: https://github.com/akiomik/mado/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/akiomik/mado/compare/v0.3.2...v0.4.0
 [0.3.2]: https://github.com/akiomik/mado/compare/v0.3.1...v0.3.2
 [0.3.1]: https://github.com/akiomik/mado/compare/v0.3.0...v0.3.1
