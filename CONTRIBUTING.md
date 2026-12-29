@@ -26,11 +26,11 @@ CI's coverage job. CI's Clippy job installs `g++` on a runner that has none.
 
 ## Issues and pull requests
 
-- A pull request that fixes a bug is welcome without asking first, including one
-  that changes what mado reports. Add a test that fails without the fix.
 - Open an issue before writing a new rule, a new option, or a change to what an
   existing one is meant to do, so that it can be agreed on first. A pull request
   without one is still read, but it may not be merged.
+- Anything else can come straight in as a pull request. A bug fix may change what
+  mado reports; add a test that fails without the fix.
 
 ## Changing a configuration key's shape
 
