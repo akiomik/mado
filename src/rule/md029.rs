@@ -41,12 +41,7 @@ impl MD029 {
     // Iterative on purpose: recursing once per nested container overflows the
     // stack on deeply nested blockquotes. Items are visited in document order,
     // which also reaches lists inside blockquotes (`> 1. Foo`).
-    fn check_items<'a>(
-        &self,
-        root: &'a AstNode<'a>,
-        path: &Path,
-        violations: &mut Vec<Violation>,
-    ) {
+    fn check_items<'a>(&self, root: &'a AstNode<'a>, path: &Path, violations: &mut Vec<Violation>) {
         for item_node in root.descendants() {
             let NodeValue::Item(item) = item_node.data.borrow().value else {
                 continue;
