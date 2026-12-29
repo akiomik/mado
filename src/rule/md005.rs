@@ -1,5 +1,6 @@
-use comrak::nodes::NodeValue;
+use comrak::nodes::{ListType, NodeValue};
 use miette::Result;
+use rustc_hash::FxHashMap;
 
 use crate::{Document, violation::Violation};
 
@@ -7,14 +8,20 @@ use super::{Metadata, RuleLike, Tag};
 
 /// Inconsistent indentation for list items at the same level.
 ///
-/// Every item of a list must start at the same column as the list's first
-/// item, counted from the start of the content that holds the list. Items of
-/// different lists are not compared.
+/// - The items of one list start in the same column.
+/// - So do lists of the same kind that are equally deep, where the content of
+///   the items that hold them starts in the same column.
+/// - Bullet lists with a bullet above are not compared with each other. MD007
+///   says where each of them starts.
 ///
-/// This differs from mdl, which compares the items of all bullet lists, or of
-/// all ordered lists, at the same depth, and measures only the whitespace at
-/// the start of the line. Compared like that, a bullet can be reported in the
-/// only column MD007 accepts for it. See `DESIGN.md`.
+/// Columns count from the content of the block that holds the outermost list,
+/// such as a block quote, and lists in different blocks are not compared.
+///
+/// mdl compares all lists of the same kind that are equally deep. A nested list
+/// cannot start before the content of its item, so under markers of different
+/// widths that can ask for a column the list cannot have, or one MD007 reports.
+/// See `DESIGN.md`. mdl also reports nothing inside a block quote, because it
+/// measures the whitespace at the start of the line.
 #[derive(Default, Debug, Clone, PartialEq, Eq)]
 #[non_exhaustive]
 pub struct MD005;
@@ -43,25 +50,74 @@ impl RuleLike for MD005 {
     #[inline]
     fn check(&self, doc: &Document) -> Result<Vec<Violation>> {
         let mut violations = vec![];
+        let mut first_columns = FxHashMap::default();
+        let mut blocks = 0_usize;
 
-        for list in doc.ast.descendants() {
-            if !matches!(list.data.borrow().value, NodeValue::List(_)) {
-                continue;
-            }
+        // Not recursive: deeply nested block quotes would overflow the call
+        // stack (#484).
+        let mut pending = vec![(doc.ast, Level::default(), false)];
+        while let Some((node, level, has_bullet_above)) = pending.pop() {
+            let inner = match node.data.borrow().value {
+                NodeValue::List(list) => {
+                    let is_bullet = list.list_type == ListType::Bullet;
+                    let mut own_column = None;
+                    let first_column = if is_bullet && has_bullet_above {
+                        &mut own_column
+                    } else {
+                        first_columns.entry((level, is_bullet)).or_default()
+                    };
 
-            let mut first_offset = None;
-            for item_node in list.children() {
-                if let NodeValue::Item(item) = item_node.data.borrow().value
-                    && item.marker_offset != *first_offset.get_or_insert(item.marker_offset)
-                {
-                    let position = item_node.data.borrow().sourcepos;
-                    violations.push(self.to_violation(doc.path.clone(), position));
+                    for item_node in node.children() {
+                        let data = item_node.data.borrow();
+                        if let NodeValue::Item(item) = data.value {
+                            let column = level.content_column + item.marker_offset;
+                            if column != *first_column.get_or_insert(column) {
+                                violations
+                                    .push(self.to_violation(doc.path.clone(), data.sourcepos));
+                            }
+                        }
+                    }
+
+                    (level, has_bullet_above)
                 }
-            }
+                NodeValue::Item(item) => {
+                    let inner_level = Level {
+                        depth: level.depth + 1,
+                        content_column: level.content_column + item.marker_offset + item.padding,
+                        ..level
+                    };
+                    (
+                        inner_level,
+                        has_bullet_above || item.list_type == ListType::Bullet,
+                    )
+                }
+                _ => {
+                    blocks += 1;
+                    let inner_level = Level {
+                        block: blocks,
+                        ..Level::default()
+                    };
+                    (inner_level, false)
+                }
+            };
+
+            let children = node.reverse_children();
+            pending.extend(children.map(|child| (child, inner.0, inner.1)));
         }
 
         Ok(violations)
     }
+}
+
+/// Where a list is.
+#[derive(Default, Debug, Clone, Copy, PartialEq, Eq, Hash)]
+struct Level {
+    /// The block that holds the outermost list.
+    block: usize,
+    /// How many items the list is in.
+    depth: usize,
+    /// Where the content of the item that holds the list starts.
+    content_column: usize,
 }
 
 #[cfg(test)]
@@ -425,10 +481,116 @@ mod tests {
     }
 
     #[test]
-    fn check_no_errors_for_lists_with_different_markers() -> Result<()> {
+    fn check_errors_for_lists_with_different_markers() -> Result<()> {
         let text = indoc! {"
              * a
             - b
+        "}
+        .to_owned();
+        let path = Path::new("test.md").to_path_buf();
+        let arena = Arena::new();
+        let doc = Document::new(&arena, path.clone(), text)?;
+        let rule = MD005::new();
+        let actual = rule.check(&doc)?;
+        let expected = vec![rule.to_violation(path, Sourcepos::from((2, 1, 2, 3)))];
+        assert_eq!(actual, expected);
+        Ok(())
+    }
+
+    #[test]
+    fn check_errors_for_ordered_sublists_of_different_lists() -> Result<()> {
+        let text = indoc! {"
+            * a
+              1. b
+            * c
+               1. d
+               1. e
+        "}
+        .to_owned();
+        let path = Path::new("test.md").to_path_buf();
+        let arena = Arena::new();
+        let doc = Document::new(&arena, path.clone(), text)?;
+        let rule = MD005::new();
+        let actual = rule.check(&doc)?;
+        let expected = vec![
+            rule.to_violation(path.clone(), Sourcepos::from((4, 4, 4, 7))),
+            rule.to_violation(path, Sourcepos::from((5, 4, 5, 7))),
+        ];
+        assert_eq!(actual, expected);
+        Ok(())
+    }
+
+    #[test]
+    fn check_errors_for_bullet_sublists_of_one_ordered_item() -> Result<()> {
+        let text = indoc! {"
+            1. a
+               - b
+
+               para
+
+                - c
+        "}
+        .to_owned();
+        let path = Path::new("test.md").to_path_buf();
+        let arena = Arena::new();
+        let doc = Document::new(&arena, path.clone(), text)?;
+        let rule = MD005::new();
+        let actual = rule.check(&doc)?;
+        let expected = vec![rule.to_violation(path, Sourcepos::from((6, 5, 6, 7)))];
+        assert_eq!(actual, expected);
+        Ok(())
+    }
+
+    #[test]
+    fn check_errors_for_lists_between_paragraphs() -> Result<()> {
+        let text = indoc! {"
+            1. a
+
+            text
+
+             1. b
+        "}
+        .to_owned();
+        let path = Path::new("test.md").to_path_buf();
+        let arena = Arena::new();
+        let doc = Document::new(&arena, path.clone(), text)?;
+        let rule = MD005::new();
+        let actual = rule.check(&doc)?;
+        let expected = vec![rule.to_violation(path, Sourcepos::from((5, 2, 5, 5)))];
+        assert_eq!(actual, expected);
+        Ok(())
+    }
+
+    #[test]
+    fn check_no_errors_for_ordered_sublists_under_parents_of_different_widths() -> Result<()> {
+        let text = indoc! {"
+            - a
+              1. b
+
+            text
+
+            1. c
+               1. d
+        "}
+        .to_owned();
+        let path = Path::new("test.md").to_path_buf();
+        let arena = Arena::new();
+        let doc = Document::new(&arena, path, text)?;
+        let rule = MD005::new();
+        let actual = rule.check(&doc)?;
+        let expected = vec![];
+        assert_eq!(actual, expected);
+        Ok(())
+    }
+
+    #[test]
+    fn check_no_errors_for_lists_in_different_blockquotes() -> Result<()> {
+        let text = indoc! {"
+            > 1. a
+
+            text
+
+            >  1. b
         "}
         .to_owned();
         let path = Path::new("test.md").to_path_buf();
