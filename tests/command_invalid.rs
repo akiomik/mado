@@ -12,7 +12,11 @@ fn no_command() {
 #[test]
 fn unknown_command() {
     let mut cmd = Command::new(cargo_bin!("mado"));
-    let assert = cmd.env("CLICOLOR_FORCE", "1").args(["foobar"]).assert();
+    let assert = cmd
+        .env_remove("NO_COLOR")
+        .env("CLICOLOR_FORCE", "1")
+        .args(["foobar"])
+        .assert();
     assert.failure().stderr(formatdoc! {"
         \u{1b}[1m\u{1b}[31merror:\u{1b}[0m unrecognized subcommand \'\u{1b}[33mfoobar\u{1b}[0m\'
 
