@@ -16,12 +16,23 @@ parsed and therefore what gets reported.
 ### Changed
 
 - Update the Markdown parser (`comrak`) from 0.57.0 to 0.59.0 (#518)
+- **Breaking:** MD005 compares lists only where they can share a column: lists of
+  the same kind, equally deep, in items whose content starts in the same column.
+  A sublist aligned with its parent is no longer reported because another parent
+  has a wider marker. Bullet lists with a bullet above are not compared with each
+  other, since MD007 says where each of them starts. In a misaligned list, the
+  report can move to another item (#488)
+- **Breaking:** MD007 measures a bullet from the nearest bullet above it, as
+  `mdl` does, instead of from the item it is in. A bullet with only ordered items
+  above it is no longer reported. A bullet whose parent's content starts past
+  `indent` passes at that content, where no column passed before (#544)
 
 ### Fixed
 
-- Recognize bare carriage returns as Markdown line endings. MD009 and other
-  line-based rules report the correct line numbers, and MD047 accepts a final
-  carriage return (#453)
+- MD005 no longer overflows the stack on deeply nested block quotes (#488)
+- A bare `\r` ends a line, as in CommonMark. Rules that read a document's lines
+  took a file written with `\r` alone as one line, so MD009 missed trailing spaces
+  there and MD047 was reported on a file that ends with a line ending (#537)
 - MD004, MD005, MD006, MD007, MD029, MD030 and MD041: end a list item's position
   at the end of its line when the item ends with a thematic break followed by a
   blank line. The end fell short of the line, and could come before the start.
