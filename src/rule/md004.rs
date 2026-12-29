@@ -1,4 +1,4 @@
-use std::path::PathBuf;
+use std::path::Path;
 
 use comrak::arena_tree::NodeEdge;
 use comrak::nodes::{AstNode, ListType, NodeList, NodeValue};
@@ -52,7 +52,7 @@ impl MD004 {
     fn check_items<'a>(
         &self,
         root: &'a AstNode<'a>,
-        path: &PathBuf,
+        path: &Path,
         violations: &mut Vec<Violation>,
         maybe_list_char: &mut Option<char>,
         levels: &mut FxHashMap<usize, char>,
@@ -93,7 +93,7 @@ impl MD004 {
 
                 if is_violated {
                     let position = item_node.data.borrow().sourcepos;
-                    violations.push(self.to_violation(path.clone(), position));
+                    violations.push(self.to_violation(path.to_path_buf(), position));
                 }
 
                 if maybe_list_char.is_none() {

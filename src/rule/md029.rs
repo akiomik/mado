@@ -1,4 +1,4 @@
-use std::path::PathBuf;
+use std::path::Path;
 
 use comrak::nodes::{AstNode, ListType, NodeValue};
 use miette::Result;
@@ -44,7 +44,7 @@ impl MD029 {
     fn check_items<'a>(
         &self,
         root: &'a AstNode<'a>,
-        path: &PathBuf,
+        path: &Path,
         violations: &mut Vec<Violation>,
     ) {
         for item_node in root.descendants() {
@@ -74,7 +74,7 @@ impl MD029 {
 
             if is_violated {
                 let position = item_node.data.borrow().sourcepos;
-                violations.push(self.to_violation(path.clone(), position));
+                violations.push(self.to_violation(path.to_path_buf(), position));
             }
         }
     }
