@@ -16,11 +16,12 @@ parsed and therefore what gets reported.
 ### Changed
 
 - Update the Markdown parser (`comrak`) from 0.57.0 to 0.59.0 (#518)
-- **Breaking:** MD005 compares each item with the first item of its own list.
-  Different lists are no longer compared, so sublists under parents of different
-  widths are not reported, nor is a list that starts in another column than the
-  one before it. In a misaligned list after another one, the report can move to
-  another item, since the first one is now what the rest are held to (#488)
+- **Breaking:** MD005 compares lists only where they can share a column: lists of
+  the same kind, equally deep, in items whose content starts in the same column.
+  A sublist aligned with its parent is no longer reported because another parent
+  has a wider marker. Bullet lists with a bullet above are not compared with each
+  other, since MD007 says where each of them starts. In a misaligned list, the
+  report can move to another item (#488)
 
 ### Fixed
 
