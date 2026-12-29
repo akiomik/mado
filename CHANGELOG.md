@@ -21,6 +21,10 @@ parsed and therefore what gets reported.
   widths are not reported, nor is a list that starts in another column than the
   one before it. In a misaligned list after another one, the report can move to
   another item, since the first one is now what the rest are held to (#488)
+- **Breaking:** MD007 measures a bullet from the nearest bullet above it, as
+  `mdl` does, instead of from the item it is in. A bullet with only ordered items
+  above it is no longer reported. A bullet whose parent's content starts past
+  `indent` passes at that content, where no column passed before (#544)
 
 ### Fixed
 
