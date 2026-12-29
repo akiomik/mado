@@ -226,13 +226,27 @@ impl<'a> Document<'a> {
         position: Sourcepos,
         literal: &'t str,
     ) -> (Cow<'t, str>, usize) {
-        match self.line_text(position, literal) {
-            Some((text, column)) => (Self::without_escapes(text), column),
-            None => (
-                Cow::Borrowed(literal),
-                self.written_position(position).start.column,
-            ),
-        }
+        self.source_text_without_escapes(position, literal)
+            .unwrap_or_else(|| {
+                (
+                    Cow::Borrowed(literal),
+                    self.written_position(position).start.column,
+                )
+            })
+    }
+
+    /// [`Self::written_text_without_escapes`] where the line reads back as the
+    /// literal's source, and `None` where it does not, so that a caller can
+    /// tell the line from the literal standing in for it.
+    #[inline]
+    #[must_use]
+    pub fn source_text_without_escapes(
+        &self,
+        position: Sourcepos,
+        literal: &str,
+    ) -> Option<(Cow<'_, str>, usize)> {
+        self.line_text(position, literal)
+            .map(|(text, column)| (Self::without_escapes(text), column))
     }
 
     /// The line `position` was written on, sliced to the columns it covers, and

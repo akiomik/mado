@@ -1,3 +1,6 @@
+extern crate alloc;
+
+use alloc::borrow::Cow;
 use std::sync::LazyLock;
 
 use comrak::nodes::{AstNode, NodeValue, Sourcepos};
@@ -49,14 +52,25 @@ impl RuleLike for MD037 {
         // a line that text nodes and such inlines cover side by side, with every
         // inline stood in for by as many letters as it was written with: its own
         // markers are its own, and a letter keeps every column where it is.
+        //
+        // Only the inlines a paragraph, a heading or a table cell holds are
+        // joined. The text inside a link, an image or an emphasis is searched
+        // a node at a time, as before, so a pair split by an inline written
+        // inside one of those is not seen. Each inline is then measured once,
+        // where measuring every one in every inline around it would cost the
+        // square of how deep they are nested.
         for parent in doc.ast.descendants() {
+            let joins = matches!(
+                parent.data.borrow().value,
+                NodeValue::Paragraph | NodeValue::Heading(_) | NodeValue::TableCell
+            );
             let mut run: Option<Run> = None;
 
             for child in parent.children() {
-                let piece = Piece::of(doc, child);
+                let piece = Piece::of(doc, child, joins);
 
                 match (run.as_mut(), piece) {
-                    (Some(current), Some(piece)) if current.continues_with(&piece) => {
+                    (Some(current), Some(piece)) if joins && current.continues_with(&piece) => {
                         current.push(piece);
                     }
                     (_, piece) => {
@@ -151,7 +165,7 @@ struct Piece {
 }
 
 impl Piece {
-    fn of<'a>(doc: &Document, node: &'a AstNode<'a>) -> Option<Self> {
+    fn of<'a>(doc: &Document, node: &'a AstNode<'a>, joins: bool) -> Option<Self> {
         let data = node.data.borrow();
         let position = data.sourcepos;
 
@@ -163,10 +177,17 @@ impl Piece {
                 // out: a marker the author escaped is not one, and this regex
                 // looks for markers in places that have nothing before them for
                 // it to check.
-                let (text, column) = doc.written_text_without_escapes(position, literal);
-                let written = doc.written_position(position);
-                let on_line = position.start.line == position.end.line
-                    && written.end.column + 1 == column + text.len();
+                let (text, column, on_line) =
+                    match doc.source_text_without_escapes(position, literal) {
+                        Some((text, column)) => (text, column, true),
+                        // The literal stands in for a line that does not
+                        // read back: measured on its own, joined to nothing.
+                        None => (
+                            Cow::Borrowed(&literal[..]),
+                            doc.written_position(position).start.column,
+                            false,
+                        ),
+                    };
                 Some(Self {
                     position,
                     column,
@@ -178,7 +199,9 @@ impl Piece {
             NodeValue::Code(_)
             | NodeValue::HtmlInline(_)
             | NodeValue::Link(_)
-            | NodeValue::Image(_) => {
+            | NodeValue::Image(_)
+                if joins =>
+            {
                 let written = doc.written_position(position);
                 if position.start.line != position.end.line
                     || written.end.column < written.start.column
@@ -699,6 +722,39 @@ mod tests {
         let rule = MD037::new();
         let actual = rule.check(&doc)?;
         let expected = vec![rule.to_violation(path, Sourcepos::from((2, 6, 2, 12)))];
+        assert_eq!(actual, expected);
+        Ok(())
+    }
+
+    // A text node whose source cannot be read back from its line is measured
+    // on its own, as before, and joined to nothing: a character reference that
+    // happens to be as long as the escape before it would otherwise let a
+    // marker the author escaped pair with a real one.
+    #[test]
+    fn check_no_errors_with_unverified_text_beside_inline() -> Result<()> {
+        let text = "x \\* &nGt; `c` * y".to_owned();
+        let path = Path::new("test.md").to_path_buf();
+        let arena = Arena::new();
+        let doc = Document::new(&arena, path, text)?;
+        let rule = MD037::new();
+        let actual = rule.check(&doc)?;
+        let expected = vec![];
+        assert_eq!(actual, expected);
+        Ok(())
+    }
+
+    // Images nested in images are each measured once, rather than once for
+    // every image they are written in.
+    #[test]
+    fn check_no_errors_with_deeply_nested_images() -> Result<()> {
+        let depth = 20_000;
+        let text = format!("{}a{}", "![".repeat(depth), "](u)".repeat(depth));
+        let path = Path::new("test.md").to_path_buf();
+        let arena = Arena::new();
+        let doc = Document::new(&arena, path, text)?;
+        let rule = MD037::new();
+        let actual = rule.check(&doc)?;
+        let expected = vec![];
         assert_eq!(actual, expected);
         Ok(())
     }
