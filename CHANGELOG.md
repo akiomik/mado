@@ -16,9 +16,16 @@ parsed and therefore what gets reported.
 ### Changed
 
 - Update the Markdown parser (`comrak`) from 0.57.0 to 0.59.0 (#518)
+- **Breaking:** MD005 compares lists only where they can share a column: lists of
+  the same kind, equally deep, in items whose content starts in the same column.
+  A sublist aligned with its parent is no longer reported because another parent
+  has a wider marker. Bullet lists with a bullet above are not compared with each
+  other, since MD007 says where each of them starts. In a misaligned list, the
+  report can move to another item (#488)
 
 ### Fixed
 
+- MD005 no longer overflows the stack on deeply nested block quotes (#488)
 - MD004, MD005, MD006, MD007, MD029, MD030 and MD041: end a list item's position
   at the end of its line when the item ends with a thematic break followed by a
   blank line. The end fell short of the line, and could come before the start.
