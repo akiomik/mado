@@ -62,14 +62,16 @@ names the line and column of the text as written (#403, #406).
 
 | | Question | Measured from |
 |---|---|---|
-| MD005 | Do the items of one list start in the same column? | The list's first item |
+| MD005 | Do items that can share a column start in the same one? | The first of them |
 | MD007 | Is a nested bullet the right step in? | The nearest bullet above it |
 
-* MD007 asks all items of a nested list for one column, `indent` past the bullet
-  above, or the start of the content they are in where that is further. A list
-  that has it passes MD005 as well.
-* `mdl` also compares MD005's columns between lists. Under parents of different
-  widths, that reports a bullet in the only column MD007 accepts. The first point
-  comes before the third, so mado does not.
-* What that gives up: nothing reports two lists that are each aligned but start in
-  different columns, where they are ordered or have only ordered items above.
+* Items can share a column in one list, and in lists of the same kind that are
+  equally deep under parents whose content starts in the same column. MD005
+  compares those, as `mdl` does.
+* `mdl` also compares lists under parents of different widths, because it counts
+  from the start of the line. That reports lists that start exactly where their
+  parent's content does, so it does not bind mado (the third point).
+* MD007 asks for `indent` past the bullet above, or for the start of the content
+  the list is in where that is further. For two lists that can be two columns, and
+  a rule that wants one leaves no way to write them (the first point). So MD005
+  does not compare lists that have a bullet above, which MD007 places (the fifth).
