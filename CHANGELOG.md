@@ -13,6 +13,8 @@ parsed and therefore what gets reported.
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-29
+
 ### Changed
 
 - Update the Markdown parser (`comrak`) from 0.57.0 to 0.59.0 (#518)
@@ -25,17 +27,20 @@ parsed and therefore what gets reported.
 - **Breaking:** MD007 measures a bullet from the nearest bullet above it, as
   `mdl` does, instead of from the item it is in. A bullet with only ordered items
   above it is no longer reported. A bullet whose parent's content starts past
-  `indent` passes at that content, where no column passed before (#544)
+  `indent` passes at that content, where no column passed before. A bullet in an
+  ordered item that is itself in a bullet can be reported for the first time.
+  With the default `indent`, `* c` below passed in column 7 and now passes in
+  column 6, where the text of `1. b` starts (#544):
+
+  ```markdown
+  * a
+    1. b
+       * c
+  ```
 
 ### Fixed
 
 - MD005 no longer overflows the stack on deeply nested block quotes (#488)
-- MD004, MD005, MD006, MD007, MD029, MD030 and MD041: end a list item's position
-  at the end of its line when the item ends with a thematic break followed by a
-  blank line. The end fell short of the line, and could come before the start.
-  MD041 reports the list, which ends where its last item does. No output format
-  prints the end; it is for a library caller reading `Violation::position()`
-  (#518)
 
 ## [0.4.0] - 2026-10-27
 
@@ -304,7 +309,8 @@ parsed and therefore what gets reported.
 
 [Keep a Changelog]: https://keepachangelog.com/en/1.1.0/
 [Semantic Versioning]: https://semver.org/spec/v2.0.0.html
-[Unreleased]: https://github.com/akiomik/mado/compare/v0.4.0...HEAD
+[Unreleased]: https://github.com/akiomik/mado/compare/v0.5.0...HEAD
+[0.5.0]: https://github.com/akiomik/mado/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/akiomik/mado/compare/v0.3.2...v0.4.0
 [0.3.2]: https://github.com/akiomik/mado/compare/v0.3.1...v0.3.2
 [0.3.1]: https://github.com/akiomik/mado/compare/v0.3.0...v0.3.1
