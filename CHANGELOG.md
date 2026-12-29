@@ -15,8 +15,29 @@ parsed and therefore what gets reported.
 
 ### Changed
 
+- Update the Markdown parser (`comrak`) from 0.57.0 to 0.59.0 (#518)
+- **Breaking:** MD005 compares each item with the first item of its own list.
+  Different lists are no longer compared, so sublists under parents of different
+  widths are not reported, nor is a list that starts in another column than the
+  one before it. In a misaligned list after another one, the report can move to
+  another item, since the first one is now what the rest are held to (#488)
+
+### Fixed
+
+- MD005 no longer overflows the stack on deeply nested block quotes (#488)
+- MD004, MD005, MD006, MD007, MD029, MD030 and MD041: end a list item's position
+  at the end of its line when the item ends with a thematic break followed by a
+  blank line. The end fell short of the line, and could come before the start.
+  MD041 reports the list, which ends where its last item does. No output format
+  prints the end; it is for a library caller reading `Violation::position()`
+  (#518)
+
+## [0.4.0] - 2026-10-27
+
+### Changed
+
 - **Breaking:** `respect-gitignore` takes a policy rather than a boolean, since
-  there are three behaviours to name rather than two (#436):
+  there are three behaviours to name rather than two (#447):
 
   | 0.3.x | 0.4.0 |
   |---|---|
@@ -38,10 +59,10 @@ parsed and therefore what gets reported.
 - The global Git ignore file and `.git/info/exclude` are no longer read. mado
   had been reading both by inheriting the walker's defaults; neither travels
   with the tree being linted, so reading them had one source lint differently on
-  another machine (#436)
+  another machine (#447)
 - **Breaking:** `config::lint::Lint::respect_gitignore` is a
   `config::lint::GitignorePolicy` rather than a `bool`, and
-  `service::walker::WalkParallelBuilder::build` takes one (#436)
+  `service::walker::WalkParallelBuilder::build` takes one (#447)
 - **Breaking:** MD034 no longer reports a URL whose scheme GFM does not
   autolink. `http://`, `https://` and `ftp://` are the ones it does, so
   `ftps://`, `file://`, `ssh://` and the rest are left alone, none of them being
@@ -49,18 +70,6 @@ parsed and therefore what gets reported.
   carries its own two: a `mailto:foo@example.com` or `xmpp:foo@example.com` is
   still reported, and from the scheme rather than from the address, that being
   where GFM starts the link (#418)
-- **Breaking:** MD034 reports the URLs comrak autolinks, which is GFM as mado
-  parses it, and comrak and GitHub disagree in three places. Two are reports
-  lost: a scheme not written in lower case, such as `HTTP://www.example.com/`
-  (#420), and a host with no period in it, such as `http://localhost/x`, the
-  `http://localhost:3000/` a development setup is written with, or the
-  `http://user:pass@www.example.com/` a URL carrying userinfo is — the last two
-  because the host is read up to the `:` and stops there (#421). GitHub links
-  all of them whole; mado reports the userinfo one from its password and the
-  others not at all. One is a report gained: a URL inside link text that follows
-  a nested `]`, as in `[note [1] https://example.com/doc](/x)`, which GitHub
-  leaves inside the link (#422). Each is comrak's to close, and each is pinned
-  by a test that fails when it is (#418)
 - **Breaking:** MD034 no longer reports a URL inside square brackets — a
   shortcut link, or an image's alt text — GFM autolinking nothing inside of
   them. This is the report a reversed link `(text)[http://www.example.com/]`
@@ -76,12 +85,21 @@ parsed and therefore what gets reported.
   after any block quote marker, instead of in bytes from the start of the
   line. Results change, in both directions, for some lists indented with tabs,
   after a byte order mark, or inside blockquotes (#483)
-- **Breaking:** MD005 compares each item with the first item of its own list.
-  Different lists are no longer compared, so a sublist under a parent of a
-  different width is not reported. Results change in both directions (#488)
+- Update the Markdown parser (`comrak`) from 0.54.0 to 0.57.0 (#463, #502)
+- **Breaking:** the Linux arm64 binary needs glibc 2.34 or later, as the x86_64
+  one already does. It no longer starts on systems with an older glibc, such as
+  Amazon Linux 2, Ubuntu 20.04 and Debian 11 (#509)
 
 ### Fixed
 
+- MD012: report consecutive blank lines after an indented code block. They
+  were skipped as part of the block, which they are not (#502)
+- MD013: with `code-blocks = false`, stop skipping the blank lines after an
+  indented code block as part of the block. A line there holding only
+  whitespace, and longer than the limit, is now reported (#502)
+- MD014 and MD046: end an indented code block's position at its last line of
+  code rather than at the blank line after it. No output format prints the end;
+  it is for a library caller reading `Violation::position()` (#502)
 - MD027: measure a quoted paragraph's line from the line itself rather than from
   the first inline reported on it, which an inline spanning two lines leaves
   beginning where it closed rather than where the line's content does. Reports
@@ -98,7 +116,7 @@ parsed and therefore what gets reported.
   text is reported for the spaces after it (#455). The position a violation
   carries runs from the content after the marker to the end of the line, where it
   ran to the end of the first inline on it; no output format prints that, so it is
-  for a library caller reading `Violation::position()` (#439)
+  for a library caller reading `Violation::position()` (#452)
 - MD027: measure every block a quote holds rather than its first alone, so what
   follows a blank quoted line is measured too. `> Quoted text` above a `>` and a
   `>  More quoted text` reports the third line, as it already did when that line
@@ -116,7 +134,7 @@ parsed and therefore what gets reported.
   begins, which moves the column right when it is written with more spaces than
   the four it needs. A lazily continued line of a block after the first is
   measured as well, which is how the misread #455 describes reaches documents it
-  did not before (#454)
+  did not before (#460)
 - MD034: report the URLs GFM autolinks, rather than every string a URL scanner
   accepts. `http\://www.example.com/`, which is how a URL is written so that it
   is *not* autolinked, was reported as one. A `www.` host written without a
@@ -281,7 +299,8 @@ parsed and therefore what gets reported.
 
 [Keep a Changelog]: https://keepachangelog.com/en/1.1.0/
 [Semantic Versioning]: https://semver.org/spec/v2.0.0.html
-[Unreleased]: https://github.com/akiomik/mado/compare/v0.3.2...HEAD
+[Unreleased]: https://github.com/akiomik/mado/compare/v0.4.0...HEAD
+[0.4.0]: https://github.com/akiomik/mado/compare/v0.3.2...v0.4.0
 [0.3.2]: https://github.com/akiomik/mado/compare/v0.3.1...v0.3.2
 [0.3.1]: https://github.com/akiomik/mado/compare/v0.3.0...v0.3.1
 [0.3.0]: https://github.com/akiomik/mado/compare/v0.2.2...v0.3.0

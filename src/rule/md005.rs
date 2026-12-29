@@ -13,7 +13,8 @@ use super::{Metadata, RuleLike, Tag};
 ///
 /// This differs from mdl, which compares the items of all bullet lists, or of
 /// all ordered lists, at the same depth, and measures only the whitespace at
-/// the start of the line.
+/// the start of the line. Compared like that, a bullet can be reported in the
+/// only column MD007 accepts for it. See `DESIGN.md`.
 #[derive(Default, Debug, Clone, PartialEq, Eq)]
 #[non_exhaustive]
 pub struct MD005;

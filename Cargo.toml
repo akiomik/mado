@@ -7,12 +7,12 @@ edition = "2024"
 # The fuzz target hands a `comrak::Arena` to `mado::Document`, so both packages
 # have to build the same comrak.
 [workspace.dependencies]
-comrak = "0.55"
+comrak = "0.59"
 
 [package]
 name = "mado"
 description = "A fast Markdown linter."
-version = "0.3.2"
+version = "0.4.0"
 edition.workspace = true
 repository = "https://github.com/akiomik/mado"
 license = "Apache-2.0"
