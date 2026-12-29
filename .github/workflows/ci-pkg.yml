@@ -13,7 +13,7 @@ jobs:
     runs-on: macos-latest
     steps:
       - name: Set up Homebrew
-        uses: Homebrew/actions/setup-homebrew@2026.11.02.1
+        uses: Homebrew/actions/setup-homebrew@2026.12.07.1
         with:
             stable: true
         env:
@@ -23,6 +23,10 @@ jobs:
             HOMEBREW_TAP_NAME: akiomik/mado
       - name: Rename akiomik/mado to akiomik/homebrew-mado
         run: mv /opt/homebrew/Library/Taps/akiomik/mado /opt/homebrew/Library/Taps/akiomik/homebrew-mado
+      # NOTE: Homebrew refuses to load formulae from a tap it has not been told to
+      #       trust, and this tap is the repository under test.
+      - name: Trust akiomik/mado
+        run: brew trust akiomik/mado
       - name: Checkout repository for updating HEAD
         uses: actions/checkout@v7.0.1
       - name: Show the latest commit
@@ -82,6 +86,6 @@ jobs:
     runs-on: ubuntu-latest
     steps:
         - uses: actions/checkout@v7.0.1
-        - uses: cachix/install-nix-action@v31.11.3
+        - uses: cachix/install-nix-action@v32.1.0
         - run: nix build
         - run: nix flake check

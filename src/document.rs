@@ -81,7 +81,7 @@ impl<'a> Document<'a> {
         options.extension.front_matter_delimiter = Some("---".to_owned());
         options.extension.table = true;
         let ast = parse_document(arena, &text, &options);
-        let lines: Vec<_> = text.lines().map(ToOwned::to_owned).collect();
+        let lines = Self::split_source_lines(&text);
         let unescaped_regions = Self::unescaped_regions(ast, &lines, &text);
 
         Ok(Self {
@@ -94,6 +94,20 @@ impl<'a> Document<'a> {
             lines,
             unescaped_regions,
         })
+    }
+
+    /// Split on `CommonMark` line endings without normalizing the source text.
+    fn split_source_lines(mut text: &str) -> Vec<String> {
+        let mut lines = Vec::new();
+        while let Some(index) = text.find(['\r', '\n']) {
+            let (line, ending) = text.split_at(index);
+            lines.push(line.to_owned());
+            text = ending.strip_prefix("\r\n").unwrap_or_else(|| &ending[1..]);
+        }
+        if !text.is_empty() {
+            lines.push(text.to_owned());
+        }
+        lines
     }
 
     /// The document parsed with GFM's autolink extension on, for MD034.
@@ -561,6 +575,25 @@ mod tests {
         let arena = Arena::new();
         let path = Path::new("README.md");
         assert!(Document::open(&arena, path).is_ok());
+    }
+
+    #[test]
+    fn lines_follow_commonmark_endings() -> Result<()> {
+        let cases: &[(&str, &[&str])] = &[
+            ("", &[]),
+            ("\r", &[""]),
+            ("\r\r", &["", ""]),
+            ("\r\n", &[""]),
+            ("one\r\r\nlast\r", &["one", "", "last"]),
+            ("one\r\ntwo\nthree\r四", &["one", "two", "three", "四"]),
+        ];
+        for &(text, lines) in cases {
+            let arena = Arena::new();
+            let doc = Document::new(&arena, PathBuf::from("test.md"), text.to_owned())?;
+            assert_eq!(doc.lines.as_slice(), lines, "{text:?}");
+            assert_eq!(doc.text, text);
+        }
+        Ok(())
     }
 
     // Handing `ast` back for a document the extension would have changed is
