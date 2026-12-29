@@ -74,4 +74,5 @@ names the line and column of the text as written (#403, #406).
 * MD007 asks for `indent` past the bullet above, or for the start of the content
   the list is in where that is further. For two lists that can be two columns, and
   a rule that wants one leaves no way to write them (the first point). So MD005
-  does not compare lists that have a bullet above, which MD007 places (the fifth).
+  does not compare bullet lists that have a bullet above, which MD007 places (the
+  fifth). It does compare ordered lists there, which MD007 does not.
