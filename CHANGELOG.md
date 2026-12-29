@@ -40,7 +40,13 @@ parsed and therefore what gets reported.
 
 ### Fixed
 
-- MD005 no longer overflows the stack on deeply nested block quotes (#488)
+- MD004, MD005, MD029 and MD030: no longer overflow the stack on deeply nested
+  block quotes, which ended the run without a result for any file (#488, and #548
+  from #524)
+- A bare `\r` ends a line, as in CommonMark. Rules that read a document's lines
+  took a file written with `\r` alone as one line, so MD009 missed trailing spaces
+  there and MD047 was reported on a file that ends with a line ending (#547 from
+  #537)
 
 ## [0.4.0] - 2026-10-27
 

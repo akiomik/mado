@@ -390,6 +390,25 @@ fn check_stdin_no_color() {
 }
 
 #[test]
+fn check_stdin_detects_trailing_space_with_commonmark_endings() -> Result<()> {
+    with_tree(&[], |root| {
+        for ending in ["\n", "\r\n", "\r"] {
+            let text = ["# Heading", "", "Text ", "More", ""].join(ending);
+            check_in(root, &[])
+                .write_stdin(text)
+                .assert()
+                .failure()
+                .stdout(indoc! {"
+                    (stdin):3:5: MD009 Trailing spaces
+
+                    Found 1 error.
+                "});
+        }
+        Ok(())
+    })
+}
+
+#[test]
 fn check_empty_stdin() {
     let mut cmd = Command::new(cargo_bin!("mado"));
     let assert = cmd.write_stdin("").args(["check"]).assert();

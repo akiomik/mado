@@ -13,6 +13,7 @@ fn generate_shell_completion_zsh() {
 fn generate_shell_completion_invalid() {
     let mut cmd = Command::new(cargo_bin!("mado"));
     let assert = cmd
+        .env_remove("NO_COLOR")
         .env("CLICOLOR_FORCE", "1")
         .args(["generate-shell-completion", "foo"])
         .assert();
