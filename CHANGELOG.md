@@ -22,6 +22,10 @@ parsed and therefore what gets reported.
   has a wider marker. Bullet lists with a bullet above are not compared with each
   other, since MD007 says where each of them starts. In a misaligned list, the
   report can move to another item (#488)
+- **Breaking:** MD007 measures a bullet from the nearest bullet above it, as
+  `mdl` does, instead of from the item it is in. A bullet with only ordered items
+  above it is no longer reported. A bullet whose parent's content starts past
+  `indent` passes at that content, where no column passed before (#544)
 
 ### Fixed
 
