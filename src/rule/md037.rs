@@ -60,10 +60,14 @@ impl RuleLike for MD037 {
         // where measuring every one in every inline around it would cost the
         // square of how deep they are nested.
         for parent in doc.ast.descendants() {
+            // Nor is there a pair to split where no text beside them has a
+            // marker, which is most of them.
             let joins = matches!(
                 parent.data.borrow().value,
                 NodeValue::Paragraph | NodeValue::Heading(_) | NodeValue::TableCell
-            );
+            ) && parent.children().any(|child| {
+                matches!(&child.data.borrow().value, NodeValue::Text(literal) if literal.contains(['*', '_']))
+            });
             let mut run: Option<Run> = None;
 
             for child in parent.children() {
