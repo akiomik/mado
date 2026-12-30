@@ -388,14 +388,16 @@ impl<'a> Document<'a> {
             return column;
         };
 
-        let Some(region) = regions.iter().rev().find(|region| region.start <= column) else {
+        // The regions are in the order they were written, and a line can hold as
+        // many of them, and of shifts in one, as inlines to ask about, so
+        // neither is walked.
+        let after = regions.partition_point(|region| region.start <= column);
+        let Some(region) = regions[..after].last() else {
             return column;
         };
 
         // Every shift at or before the column is a byte comrak never reported,
-        // so the column moves one further right for each. A line can hold as
-        // many shifts as inlines to ask about, so they are not counted one by
-        // one.
+        // so the column moves one further right for each.
         column + region.shifts.partition_point(|&shift| shift <= column)
     }
 
