@@ -77,7 +77,7 @@ impl RuleLike for MD037 {
                         if let Some(done) = run.take() {
                             self.check_run(doc, &done, &RE, &mut violations);
                         }
-                        run = piece.map(Run::from);
+                        run = piece.filter(|piece| piece.is_text).map(Run::from);
                     }
                 }
             }
@@ -106,7 +106,7 @@ impl MD037 {
             }
         }
 
-        if found || run.texts.len() == run.pieces {
+        if found || !run.joined {
             return;
         }
 
@@ -196,24 +196,21 @@ impl Piece {
                     on_line,
                 })
             }
+            // An inline is not measured: the text on either side of it is,
+            // and the columns between the two are the inline's. Measuring it
+            // would read its line once for every inline before it.
             NodeValue::Code(_)
             | NodeValue::HtmlInline(_)
             | NodeValue::Link(_)
             | NodeValue::Image(_)
                 if joins =>
             {
-                let written = doc.written_position(position);
-                if position.start.line != position.end.line
-                    || written.end.column < written.start.column
-                {
-                    return None;
-                }
                 Some(Self {
                     position,
-                    column: written.start.column,
-                    text: "x".repeat(written.end.column - written.start.column + 1),
+                    column: 0,
+                    text: String::new(),
                     is_text: false,
-                    on_line: true,
+                    on_line: position.start.line == position.end.line,
                 })
             }
             _ => None,
@@ -221,14 +218,18 @@ impl Piece {
     }
 }
 
-/// Pieces written side by side on one line, read as one string.
+/// Text written side by side on one line, read as one string, with the
+/// columns of every inline between two texts stood in for by letters.
 struct Run {
     position: Sourcepos,
     column: usize,
     text: String,
     /// The text pieces on their own, each with the column it starts at.
     texts: Vec<(usize, String)>,
-    pieces: usize,
+    /// Whether an inline has been read since the last text.
+    after_inline: bool,
+    /// Whether the text holds the columns of an inline between two texts.
+    joined: bool,
     on_line: bool,
 }
 
@@ -239,7 +240,8 @@ impl From<Piece> for Run {
             column: piece.column,
             text: String::new(),
             texts: vec![],
-            pieces: 0,
+            after_inline: false,
+            joined: false,
             on_line: piece.on_line,
         };
         run.push(piece);
@@ -248,19 +250,34 @@ impl From<Piece> for Run {
 }
 
 impl Run {
+    const fn end(&self) -> usize {
+        self.column + self.text.len()
+    }
+
+    /// An inline on the run's line continues it, and so does the text after
+    /// one, as long as it starts past the run's end: the columns between are
+    /// the inline's. comrak merges text written side by side into one node, so
+    /// text straight after text is not joined.
     const fn continues_with(&self, piece: &Piece) -> bool {
         self.on_line
             && piece.on_line
             && piece.position.start.line == self.position.start.line
-            && piece.column == self.column + self.text.len()
+            && (!piece.is_text || (self.after_inline && piece.column > self.end()))
     }
 
     fn push(&mut self, piece: Piece) {
-        self.text.push_str(&piece.text);
-        self.pieces += 1;
-        if piece.is_text {
-            self.texts.push((piece.column, piece.text));
+        if !piece.is_text {
+            self.after_inline = true;
+            return;
         }
+        if self.after_inline {
+            let gap = piece.column - self.end();
+            self.text.push_str(&"x".repeat(gap));
+            self.after_inline = false;
+            self.joined = true;
+        }
+        self.text.push_str(&piece.text);
+        self.texts.push((piece.column, piece.text));
     }
 }
 
@@ -749,6 +766,22 @@ mod tests {
     fn check_no_errors_with_deeply_nested_images() -> Result<()> {
         let depth = 20_000;
         let text = format!("{}a{}", "![".repeat(depth), "](u)".repeat(depth));
+        let path = Path::new("test.md").to_path_buf();
+        let arena = Arena::new();
+        let doc = Document::new(&arena, path, text)?;
+        let rule = MD037::new();
+        let actual = rule.check(&doc)?;
+        let expected = vec![];
+        assert_eq!(actual, expected);
+        Ok(())
+    }
+
+    // A table cell of many escaped pipes between inlines is measured once,
+    // rather than once for every inline in it.
+    #[test]
+    fn check_no_errors_with_many_inlines_in_a_table_cell() -> Result<()> {
+        let cell = "`\\|`<i>".repeat(20_000);
+        let text = format!("| a |\n|---|\n| {cell} |\n");
         let path = Path::new("test.md").to_path_buf();
         let arena = Arena::new();
         let doc = Document::new(&arena, path, text)?;
