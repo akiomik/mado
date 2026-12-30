@@ -70,8 +70,9 @@ struct UnescapedRegion {
     /// written with alike: nothing has been dropped yet where a region starts.
     start: usize,
 
-    /// The columns comrak dropped, as written, in the order they appear.
-    dropped: Vec<usize>,
+    /// The columns the shift grows by one at, as comrak reports them: one for
+    /// each byte it dropped, in the order they appear.
+    shifts: Vec<usize>,
 }
 
 impl<'a> Document<'a> {
@@ -377,18 +378,11 @@ impl<'a> Document<'a> {
             return column;
         };
 
-        // Each column comrak dropped at or before where the column has reached
-        // is a byte it never reported, so the column moves one further right.
-        let mut written = column;
-        for &dropped in &region.dropped {
-            if dropped > written {
-                break;
-            }
-
-            written += 1;
-        }
-
-        written
+        // Every shift at or before the column is a byte comrak never reported,
+        // so the column moves one further right for each. A line can hold as
+        // many shifts as inlines to ask about, so they are not counted one by
+        // one.
+        column + region.shifts.partition_point(|&shift| shift <= column)
     }
 
     /// The regions [`Document::written_position`] reads, keyed by line.
@@ -436,7 +430,7 @@ impl<'a> Document<'a> {
                         })
                         .collect();
 
-                    if cells.iter().any(|cell| !cell.dropped.is_empty()) {
+                    if cells.iter().any(|cell| !cell.shifts.is_empty()) {
                         unescaped_regions.insert(position.start.line, cells);
                     }
                 }
@@ -449,7 +443,7 @@ impl<'a> Document<'a> {
                 NodeValue::Paragraph if Self::is_table_preface(node) => {
                     for line in position.start.line..=position.end.line {
                         let region = Self::unescaped_region(lines, line, 1, usize::MAX);
-                        if !region.dropped.is_empty() {
+                        if !region.shifts.is_empty() {
                             unescaped_regions.insert(line, vec![region]);
                         }
                     }
@@ -497,14 +491,15 @@ impl<'a> Document<'a> {
 
         UnescapedRegion {
             start,
-            dropped: Self::dropped_columns(region, start),
+            shifts: Self::shifts(region, start),
         }
     }
 
     /// The columns of `region`, which starts at column `start`, that comrak
-    /// drops before it parses the inlines in it.
+    /// drops before it parses the inlines in it, each less the ones dropped
+    /// before it: the column comrak reports for the byte that comes after.
     ///
-    /// Those are the backslashes of the region's `\|` escapes, and nothing
+    /// The dropped ones are the backslashes of the region's `\|` escapes, and nothing
     /// else: it is unescaped for its pipes alone, and every other backslash
     /// reaches the inline parser, which records the columns it was written at.
     ///
@@ -512,14 +507,14 @@ impl<'a> Document<'a> {
     /// is walked rather than the pairs matched: in `\\|` the second backslash
     /// is the first one's escape, and the pipe stands on its own. comrak leaves
     /// all three bytes where they were written, and so does this.
-    fn dropped_columns(region: &str, start: usize) -> Vec<usize> {
-        let mut dropped = vec![];
+    fn shifts(region: &str, start: usize) -> Vec<usize> {
+        let mut shifts = vec![];
         let mut after_backslash = false;
 
         for (offset, byte) in region.bytes().enumerate() {
             if after_backslash {
                 if byte == b'|' {
-                    dropped.push(start + offset - 1);
+                    shifts.push(start + offset - 1 - shifts.len());
                 }
 
                 after_backslash = false;
@@ -528,7 +523,7 @@ impl<'a> Document<'a> {
             }
         }
 
-        dropped
+        shifts
     }
 
     #[inline]
