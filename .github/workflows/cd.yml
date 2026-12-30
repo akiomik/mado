@@ -169,11 +169,20 @@ jobs:
     # assets once it is published. So a release that is already there, such as
     # one published by hand, is refused rather than added to. A draft counts
     # too: a run that was cancelled part way can leave one.
+    #
+    # A run started by a tag that was moved since, or a re-run of one, would
+    # publish the old commit's files under the new tag for good, so the tag has
+    # to be on the commit that was built.
     - name: Create the release
       env:
         GH_TOKEN: ${{ github.token }}
         GH_REPO: ${{ github.repository }}
       run: |
+        tagged="$(gh api "repos/${GH_REPO}/commits/${GITHUB_REF}" --jq .sha)"
+        if [ "$tagged" != "$GITHUB_SHA" ]; then
+          echo "tag ${GITHUB_REF_NAME} is on ${tagged}, but this run built ${GITHUB_SHA}" >&2
+          exit 1
+        fi
         tags="$(gh release list --limit 1000 --json tagName --jq '.[].tagName')"
         if grep -qxF "$GITHUB_REF_NAME" <<< "$tags"; then
           echo "a release or a draft for ${GITHUB_REF_NAME} already exists; if it is a draft, delete it and re-run this job" >&2

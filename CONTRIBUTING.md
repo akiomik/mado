@@ -133,7 +133,7 @@ of the versions in step 2, or if the changelog has no section for it.
 CD fails rather than add to a release, or a draft of one, that the tag already
 has. If a run stopped before the release was published, delete the draft it left,
 if any, and re-run the failed jobs. Once a release is published, its binaries and
-its tag cannot change, so a mistake in it takes a new version.
+its tag cannot change, so a mistake in either takes a new version.
 
 CI checks that the section for the version in `Cargo.toml` exists, so a bump
 without a changelog section fails before it reaches the tag.
