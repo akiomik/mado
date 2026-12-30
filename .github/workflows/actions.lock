@@ -25,6 +25,7 @@ workflows:
         - 'actions/checkout@v7.0.1'
     '.github/workflows/typos.yml':
         - 'actions/checkout@v7.0.1'
+        - 'akiomik/.github@main'
         - 'crate-ci/typos@v1.53.0'
     '.github/workflows/verify-lockfile.yml':
         - 'actions/checkout@v7.0.1'
@@ -56,6 +57,11 @@ dependencies:
         commit: 'sha1-cf430e030ddbb5b0abf93d22962f4752f3646cd9'
         owner_id: 44036562
         repo_id: 192625955
+    'akiomik/.github@main':
+        ref: 'main'
+        commit: 'sha1-6e6dd12ebb6f7bd995b835a79bcc2f6a847587a6'
+        owner_id: 1457682
+        repo_id: 671359373
     'cachix/install-nix-action@v32.1.0':
         ref: 'v32.1.0'
         commit: 'sha1-382a9ed9481c7c1f94f68b72ef105b3417c73877'
