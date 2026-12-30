@@ -12,4 +12,12 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7.0.1
+      # Invisible characters can hide code from a reader. Emoji and a kanji with
+      # one variation selector pass. git grep exits with 1 when nothing matches,
+      # so a match (0) and an error (above 1) both fail.
+      - name: Check for invisible characters
+        run: |
+          status=0
+          LC_ALL=C.UTF-8 git grep -nIP '[\x{202A}-\x{202E}\x{2066}-\x{2069}\x{200B}\x{2060}-\x{2064}\x{115F}\x{1160}\x{3164}\x{FFA0}\x{E000}-\x{F8FF}\x{E0000}-\x{E007F}\x{F0000}-\x{10FFFD}]|[\x{200C}\x{200D}]{2,}|[\x{FE00}-\x{FE0F}\x{E0100}-\x{E01EF}]{2,}|[\x{21}-\x{7E}][\x{FE00}-\x{FE0E}\x{E0100}-\x{E01EF}]' -- . || status=$?
+          test "$status" -eq 1
       - uses: crate-ci/typos@v1.53.0
