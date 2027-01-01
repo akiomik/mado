@@ -54,7 +54,7 @@ fn reports(linter: &Linter, text: &str) -> Result<Vec<(String, usize, usize)>> {
 fn can_start(rule: &str, line: &str, start: usize) -> bool {
     // MD013 counts bytes, so its column can be one inside a character.
     if rule == "MD013" {
-        return start <= line.len();
+        return start < line.len();
     }
 
     // The column past the end of the line is where something missing goes.
