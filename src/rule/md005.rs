@@ -57,7 +57,7 @@ impl RuleLike for MD005 {
         // stack (#484).
         let mut pending = vec![(doc.ast, Level::default(), false)];
         while let Some((node, level, has_bullet_above)) = pending.pop() {
-            let inner = match node.data.borrow().value {
+            let inner = match &node.data.borrow().value {
                 NodeValue::List(list) => {
                     let is_bullet = list.list_type == ListType::Bullet;
                     let mut own_column = None;
@@ -69,7 +69,7 @@ impl RuleLike for MD005 {
 
                     for item_node in node.children() {
                         let data = item_node.data.borrow();
-                        if let NodeValue::Item(item) = data.value {
+                        if let NodeValue::Item(item) = &data.value {
                             let column = level.content_column + item.marker_offset;
                             if column != *first_column.get_or_insert(column) {
                                 violations

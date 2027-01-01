@@ -186,11 +186,7 @@ impl Piece {
                         Some((text, column)) => (text, column, true),
                         // The literal stands in for a line that does not
                         // read back: measured on its own, joined to nothing.
-                        None => (
-                            Cow::Borrowed(&literal[..]),
-                            doc.written_position(position).start.column,
-                            false,
-                        ),
+                        None => (Cow::Borrowed(&literal[..]), position.start.column, false),
                     };
                 Some(Self {
                     position,
@@ -206,16 +202,15 @@ impl Piece {
             | NodeValue::Image(_)
                 if joins =>
             {
-                let written = doc.written_position(position);
                 if position.start.line != position.end.line
-                    || written.end.column < written.start.column
+                    || position.end.column < position.start.column
                 {
                     return None;
                 }
                 Some(Self {
                     position,
-                    column: written.start.column,
-                    text: "x".repeat(written.end.column - written.start.column + 1),
+                    column: position.start.column,
+                    text: "x".repeat(position.end.column - position.start.column + 1),
                     is_text: false,
                     on_line: true,
                 })

@@ -62,7 +62,7 @@ impl RuleLike for MD003 {
         let mut maybe_heading_style = None;
 
         for node in doc.ast.children() {
-            if let NodeValue::Heading(heading) = node.data.borrow().value {
+            if let NodeValue::Heading(heading) = &node.data.borrow().value {
                 // TODO: Handle unmatched case
                 let is_atx_closed = node.last_child().map_or(!heading.setext, |child_node| {
                     let heading_position = node.data.borrow().sourcepos;

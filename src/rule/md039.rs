@@ -41,8 +41,7 @@ impl RuleLike for MD039 {
                     && text.trim_start() != text
                 {
                     let position = text_node.data.borrow().sourcepos;
-                    let violation =
-                        self.to_violation(doc.path.clone(), doc.written_position(position));
+                    let violation = self.to_violation(doc.path.clone(), position);
                     violations.push(violation);
                     continue;
                 }
@@ -52,8 +51,7 @@ impl RuleLike for MD039 {
                     && text.trim_end() != text
                 {
                     let position = text_node.data.borrow().sourcepos;
-                    let violation =
-                        self.to_violation(doc.path.clone(), doc.written_position(position));
+                    let violation = self.to_violation(doc.path.clone(), position);
                     violations.push(violation);
                 }
             }

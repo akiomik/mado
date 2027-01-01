@@ -36,7 +36,7 @@ impl RuleLike for MD001 {
         let mut maybe_prev_level = None;
 
         for node in doc.ast.children() {
-            if let NodeValue::Heading(heading) = node.data.borrow().value {
+            if let NodeValue::Heading(heading) = &node.data.borrow().value {
                 if let Some(prev_level) = maybe_prev_level
                     && heading.level > prev_level + 1
                 {

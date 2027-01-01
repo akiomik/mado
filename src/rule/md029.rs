@@ -43,13 +43,15 @@ impl MD029 {
     // which also reaches lists inside blockquotes (`> 1. Foo`).
     fn check_items<'a>(&self, root: &'a AstNode<'a>, path: &Path, violations: &mut Vec<Violation>) {
         for item_node in root.descendants() {
-            let NodeValue::Item(item) = item_node.data.borrow().value else {
+            let item_data = item_node.data.borrow();
+            let NodeValue::Item(item) = &item_data.value else {
                 continue;
             };
             let Some(parent) = item_node.parent() else {
                 continue;
             };
-            let NodeValue::List(list) = parent.data.borrow().value else {
+            let parent_data = parent.data.borrow();
+            let NodeValue::List(list) = &parent_data.value else {
                 continue;
             };
             if list.list_type != ListType::Ordered {
@@ -60,7 +62,7 @@ impl MD029 {
                 OrderedListStyle::One => item.start != 1,
                 OrderedListStyle::Ordered => item_node
                     .previous_sibling()
-                    .and_then(|prev| match prev.data.borrow().value {
+                    .and_then(|prev| match &prev.data.borrow().value {
                         NodeValue::Item(prev_item) => Some(prev_item.start),
                         _ => None,
                     })

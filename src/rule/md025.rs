@@ -49,7 +49,7 @@ impl RuleLike for MD025 {
         let mut seen_top_level_header = false;
 
         for node in doc.ast.children() {
-            if let NodeValue::Heading(heading) = node.data.borrow().value
+            if let NodeValue::Heading(heading) = &node.data.borrow().value
                 && heading.level == self.level
             {
                 if seen_top_level_header {

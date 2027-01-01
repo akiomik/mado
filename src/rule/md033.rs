@@ -84,7 +84,7 @@ impl RuleLike for MD033 {
         for node in doc.ast.descendants() {
             match &node.data.borrow().value {
                 NodeValue::HtmlInline(html) => {
-                    let position = doc.written_position(node.data.borrow().sourcepos);
+                    let position = node.data.borrow().sourcepos;
                     self.check_html(html, &doc.path, &position, &mut violations);
                 }
                 NodeValue::HtmlBlock(html) => {
@@ -94,7 +94,7 @@ impl RuleLike for MD033 {
                         continue;
                     }
 
-                    let position = doc.written_position(node.data.borrow().sourcepos);
+                    let position = node.data.borrow().sourcepos;
                     self.check_html(&html.literal, &doc.path, &position, &mut violations);
                 }
                 _ => {}
@@ -257,6 +257,64 @@ mod tests {
             rule.to_violation(path.clone(), Sourcepos::from((3, 8, 3, 11))),
             rule.to_violation(path, Sourcepos::from((4, 11, 4, 14))),
         ];
+        assert_eq!(actual, expected);
+        Ok(())
+    }
+
+    // comrak leaves no node for the definition, and the paragraph starts on the
+    // line after it.
+    #[test]
+    fn check_errors_after_link_reference_definition() -> Result<()> {
+        let text = indoc! {"
+            [a]: http://www.example.com/
+            see <b>x
+        "}
+        .to_owned();
+        let path = Path::new("test.md").to_path_buf();
+        let arena = Arena::new();
+        let doc = Document::new(&arena, path.clone(), text)?;
+        let rule = MD033::default();
+        let actual = rule.check(&doc)?;
+        let expected = vec![rule.to_violation(path, Sourcepos::from((2, 5, 2, 7)))];
+        assert_eq!(actual, expected);
+        Ok(())
+    }
+
+    // The title is on a line of its own, and the indentation is not the
+    // paragraph's.
+    #[test]
+    fn check_errors_after_wrapped_link_reference_definition() -> Result<()> {
+        let text = indoc! {"
+            [a]: http://www.example.com/
+              'title'
+              see <b>x
+        "}
+        .to_owned();
+        let path = Path::new("test.md").to_path_buf();
+        let arena = Arena::new();
+        let doc = Document::new(&arena, path.clone(), text)?;
+        let rule = MD033::default();
+        let actual = rule.check(&doc)?;
+        let expected = vec![rule.to_violation(path, Sourcepos::from((3, 7, 3, 9)))];
+        assert_eq!(actual, expected);
+        Ok(())
+    }
+
+    // Without the footnote extension, a definition like this one is a link
+    // reference definition.
+    #[test]
+    fn check_errors_after_footnote_definition() -> Result<()> {
+        let text = indoc! {"
+            [^1]: note
+            see <b>x
+        "}
+        .to_owned();
+        let path = Path::new("test.md").to_path_buf();
+        let arena = Arena::new();
+        let doc = Document::new(&arena, path.clone(), text)?;
+        let rule = MD033::default();
+        let actual = rule.check(&doc)?;
+        let expected = vec![rule.to_violation(path, Sourcepos::from((2, 5, 2, 7)))];
         assert_eq!(actual, expected);
         Ok(())
     }

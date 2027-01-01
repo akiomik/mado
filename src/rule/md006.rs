@@ -41,7 +41,7 @@ impl RuleLike for MD006 {
             }) = node.data.borrow().value
             {
                 for item_node in node.children() {
-                    if let NodeValue::Item(item) = item_node.data.borrow().value
+                    if let NodeValue::Item(item) = &item_node.data.borrow().value
                         && item.marker_offset > 0
                     {
                         let position = item_node.data.borrow().sourcepos;
