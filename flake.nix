@@ -25,17 +25,17 @@
         packages = {
           mado = pkgs.stdenv.mkDerivation rec {
             pname = "mado";
-            version = "0.5.0";
+            version = "0.5.1";
 
             src = pkgs.fetchzip {
               stripRoot = false;
               url = "https://github.com/akiomik/mado/releases/download/v${version}/mado-${os}-${arch}.tar.gz";
               sha256 =
                 {
-                  x86_64-linux = "0xd7l5zvcb3lxcqghfjv38s4f01isk32jj1b6jgs1n9hzgcgi2rz";
-                  aarch64-linux = "0flrdsb28llly7qs4cnpd74zwjw1f3dn7hhi8ka3vp9h2mc1dlaz";
-                  x86_64-darwin = "09arpqv7sq5csxcldzkar8qc9qi99xygjc6pz55sm4vkq4x1za9b";
-                  aarch64-darwin = "1kgjkm3d39dnd46pdnwmzx77wf5cl04xhqfixy2zq6l68v03km8c";
+                  x86_64-linux = "10j8pgscwiyig195p2fg1pb224ny4qm9ycsyx486v9j1nndp0kny";
+                  aarch64-linux = "1f1blxshc45343awjiix6z1vziv82g3a4l5bynp445lr720fzp6z";
+                  x86_64-darwin = "19hp3x612qm7n3935pfk17lil4cf119fzl5hzx22yi1rl6fchkiw";
+                  aarch64-darwin = "0y45ygwi3l3r2az71zvf0qqbd3bj7ynhnjlgvg18g2djzflay7yk";
                 }
                 .${system} or (throw "unsupported system ${system}");
             };
