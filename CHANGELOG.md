@@ -13,6 +13,8 @@ parsed and therefore what gets reported.
 
 ## [Unreleased]
 
+## [0.5.1] - 2027-01-02
+
 ### Changed
 
 - Update the Markdown parser (`comrak`) from 0.59.0 to 1.4.0 (#559). Front matter
@@ -37,7 +39,8 @@ parsed and therefore what gets reported.
 - MD037: report spaced emphasis whose markers are written on either side of a
   code span, raw HTML, a link or an image in a paragraph, a heading or a table
   cell. Each of those splits the text around it into two nodes, and the rule
-  searched one node at a time, so it never saw the two markers together (#540)
+  searched one node at a time, so it never saw the two markers together (#551 from
+  #540)
 
 ## [0.5.0] - 2026-12-29
 
@@ -341,7 +344,8 @@ parsed and therefore what gets reported.
 
 [Keep a Changelog]: https://keepachangelog.com/en/1.1.0/
 [Semantic Versioning]: https://semver.org/spec/v2.0.0.html
-[Unreleased]: https://github.com/akiomik/mado/compare/v0.5.0...HEAD
+[Unreleased]: https://github.com/akiomik/mado/compare/v0.5.1...HEAD
+[0.5.1]: https://github.com/akiomik/mado/compare/v0.5.0...v0.5.1
 [0.5.0]: https://github.com/akiomik/mado/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/akiomik/mado/compare/v0.3.2...v0.4.0
 [0.3.2]: https://github.com/akiomik/mado/compare/v0.3.1...v0.3.2

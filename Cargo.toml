@@ -12,7 +12,7 @@ comrak = "1.4"
 [package]
 name = "mado"
 description = "A fast Markdown linter."
-version = "0.5.0"
+version = "0.5.1"
 edition.workspace = true
 repository = "https://github.com/akiomik/mado"
 license = "Apache-2.0"
