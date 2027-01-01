@@ -13,8 +13,22 @@ parsed and therefore what gets reported.
 
 ## [Unreleased]
 
+### Changed
+
+- Update the Markdown parser (`comrak`) from 0.59.0 to 1.4.0 (#559). Front matter
+  is recognized where its `---` ends in spaces or tabs, and where it is empty, so
+  its lines are no longer read as Markdown. Lines of nothing but spaces after a
+  list are no longer part of it, which ends false positives of MD022 and MD032. A
+  document can expand at least 100 KB of reference links: in a shorter one the
+  limit was its own length, and links past it were read as text and not checked
+
 ### Fixed
 
+- Report the line and the column of what follows a link reference definition
+  (`[a]: url`) in the same paragraph, a footnote definition, or a link or an image
+  whose destination is on the line below its text. They were those of an earlier
+  line, in MD033, MD034, MD037, MD038 and MD039, and in MD002, MD041 and other
+  rules that name the paragraph or the heading itself (#559, closes #423)
 - MD037: report spaced emphasis whose markers are written on either side of a
   code span, raw HTML, a link or an image in a paragraph, a heading or a table
   cell. Each of those splits the text around it into two nodes, and the rule

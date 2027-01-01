@@ -82,13 +82,15 @@ impl MD030 {
         violations: &mut Vec<Violation>,
     ) {
         for item_node in root.descendants() {
-            let NodeValue::Item(item) = item_node.data.borrow().value else {
+            let item_data = item_node.data.borrow();
+            let NodeValue::Item(item) = &item_data.value else {
                 continue;
             };
             let Some(parent) = item_node.parent() else {
                 continue;
             };
-            let NodeValue::List(list) = parent.data.borrow().value else {
+            let parent_data = parent.data.borrow();
+            let NodeValue::List(list) = &parent_data.value else {
                 continue;
             };
 

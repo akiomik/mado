@@ -54,7 +54,8 @@ impl RuleLike for MD036 {
                 }
 
                 if let Some(child_node) = node.first_child()
-                    && let NodeValue::Emph | NodeValue::Strong = &child_node.data.borrow().value
+                    && let NodeValue::Emph(_) | NodeValue::Strong(_) =
+                        &child_node.data.borrow().value
                 {
                     let position = node.data.borrow().sourcepos;
                     if position.end.line > position.start.line {

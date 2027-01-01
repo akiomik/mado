@@ -47,7 +47,7 @@ impl RuleLike for MD002 {
     #[inline]
     fn check(&self, doc: &Document) -> Result<Vec<Violation>> {
         for node in doc.ast.children() {
-            if let NodeValue::Heading(heading) = node.data.borrow().value {
+            if let NodeValue::Heading(heading) = &node.data.borrow().value {
                 if heading.level != self.level {
                     let position = node.data.borrow().sourcepos;
                     let violation = self.to_violation(doc.path.clone(), position);

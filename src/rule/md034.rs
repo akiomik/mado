@@ -61,10 +61,7 @@ impl RuleLike for MD034 {
 
             let data = node.data.borrow();
 
-            // Puts back the columns an escaped pipe cost a position measured
-            // inside a table cell. It corrects the column and not the line;
-            // #423 is the line.
-            let mut position = doc.written_position(data.sourcepos);
+            let mut position = data.sourcepos;
 
             // The byte after the URL's last: this rule's end column has meant
             // that since it was written, and is the crate's only one that
@@ -412,9 +409,8 @@ mod tests {
         Ok(())
     }
 
-    // comrak unescapes a table cell before parsing its inlines, so the columns
-    // it reports from inside one are short a byte for every `\|` written before
-    // them. `written_position` puts those bytes back.
+    // comrak unescapes a table cell before parsing its inlines, and answers
+    // with the columns of the line as written, where each `\|` is two.
     #[test]
     fn check_errors_with_escaped_pipe_in_table() -> Result<()> {
         let text = indoc! {r"
@@ -621,6 +617,25 @@ mod tests {
         let rule = MD034::default();
         let actual = rule.check(&doc)?;
         let expected = vec![rule.to_violation(path, Sourcepos::from((1, 5, 1, 36)))];
+        assert_eq!(actual, expected);
+        Ok(())
+    }
+
+    // The line after a link whose destination is on a line of its own.
+    #[test]
+    fn check_errors_after_wrapped_link_destination() -> Result<()> {
+        let text = indoc! {"
+            a [b](
+            http://www.example.com/) c
+            www.example.com d
+        "}
+        .to_owned();
+        let path = Path::new("test.md").to_path_buf();
+        let arena = Arena::new();
+        let doc = Document::new(&arena, path.clone(), text)?;
+        let rule = MD034::default();
+        let actual = rule.check(&doc)?;
+        let expected = vec![rule.to_violation(path, Sourcepos::from((3, 1, 3, 16)))];
         assert_eq!(actual, expected);
         Ok(())
     }

@@ -1,7 +1,3 @@
-extern crate alloc;
-
-use alloc::borrow::Cow;
-
 use comrak::nodes::{NodeCode, NodeValue, Sourcepos};
 use miette::Result;
 
@@ -43,43 +39,24 @@ impl MD038 {
     /// violation its author cannot act on, which is the defect this rule was
     /// fixed for, so the span goes unjudged instead.
     ///
-    /// `code.literal` is that text after the removal, so on its own it cannot
-    /// say whether anything was taken off. What says so is how wide the span is:
-    /// `sourcepos` covers the delimiters, and comrak carries `num_backticks`, so
-    /// the content is `2 * num_backticks` bytes narrower than the span. Against
-    /// `literal` that width is either equal — nothing was removed — or two
-    /// bytes longer, which is the one space `CommonMark` takes off each end.
-    ///
-    /// Widths are used rather than the line itself because `sourcepos` is not
-    /// always an index into it. comrak unescapes a table cell before parsing its
-    /// inlines, so inside one every `\|` earlier in the cell shifts the columns
-    /// of everything after it by a byte. A width survives that — both ends shift
-    /// together — where a slice of `doc.lines` would read the wrong text.
-    /// [`Document::written_position`] undoes the shift, but only for the report:
-    /// the columns handed here still describe the unescaped content, which is
-    /// the string `literal` came from and so the one to measure against.
+    /// It is read off the line rather than taken from `code.literal`, which is
+    /// that text after the removal and cannot say whether anything was taken
+    /// off. In a table cell the line holds a `\|` where the literal holds a
+    /// pipe, which is neither a space nor a backtick, so nothing here turns on
+    /// it.
     ///
     /// `None` means the columns do not describe a span at all, and the caller
-    /// then skips it: a position we cannot measure is not evidence of a
-    /// violation.
-    fn content(code: &NodeCode, position: Sourcepos) -> Option<Cow<'_, str>> {
+    /// then skips it: a position we cannot read is not evidence of a violation.
+    fn content<'t>(doc: &'t Document, code: &NodeCode, position: Sourcepos) -> Option<&'t str> {
         if position.start.line != position.end.line {
             return None;
         }
 
-        let width = (position.end.column + 1)
-            .checked_sub(position.start.column)?
-            .checked_sub(2 * code.num_backticks)?;
+        let line = doc.lines.get(position.start.line.checked_sub(1)?)?;
+        let start = (position.start.column + code.num_backticks).checked_sub(1)?;
+        let end = position.end.column.checked_sub(code.num_backticks)?;
 
-        // `CommonMark` takes a space off each end or nothing at all, so the width
-        // tells those two apart on its own. A width it cannot have produced is
-        // not a third case to reject: `literal` is then judged as it stands,
-        // which reports what a reader can see and nothing else.
-        if width == code.literal.len() + 2 {
-            return Some(Cow::Owned(format!(" {} ", code.literal)));
-        }
-
-        Some(Cow::Borrowed(&code.literal))
+        line.get(start..end)
     }
 
     /// The content as a reader sees it, or `None` when `CommonMark` leaves it
@@ -138,15 +115,12 @@ impl RuleLike for MD038 {
         for node in doc.ast.descendants() {
             if let NodeValue::Code(code) = &node.data.borrow().value {
                 let position = node.data.borrow().sourcepos;
-                let Some(content) = Self::content(code, position) else {
+                let Some(content) = Self::content(doc, code, position) else {
                     continue;
                 };
 
-                if Self::is_padded(&content) {
-                    // `content` is measured against the columns comrak reports;
-                    // only the report is put back on the line as written.
-                    let violation =
-                        self.to_violation(doc.path.clone(), doc.written_position(position));
+                if Self::is_padded(content) {
+                    let violation = self.to_violation(doc.path.clone(), position);
                     violations.push(violation);
                 }
             }
@@ -365,12 +339,9 @@ mod tests {
         Ok(())
     }
 
-    // comrak unescapes a table cell before parsing its inlines, so `sourcepos`
-    // no longer indexes the line the cell was written on. Widths survive that;
-    // both spans here are measured, not sliced. The report does not survive it,
-    // and `Document::written_position` is what puts it back: the backtick the
-    // column below names is at column 8, one to the right of where comrak has
-    // it because of the single `\|` before it.
+    // comrak unescapes a table cell before parsing its inlines, and answers
+    // with the columns of the line as written: the backtick the column below
+    // names is at column 8, past the `\|` that is two columns there.
     #[test]
     fn check_errors_with_escaped_pipe_in_table() -> Result<()> {
         let text = indoc! {r"
@@ -390,9 +361,8 @@ mod tests {
         Ok(())
     }
 
-    // Two escapes shift the span by two, and one written inside the span shifts
-    // its end one further than its start. The width the rule measures is taken
-    // before any of that is undone, so it still describes the unescaped content.
+    // The span holds an escaped pipe of its own, which its literal has as one
+    // byte and the line as two, so only the line can say how wide it is.
     #[test]
     fn check_errors_with_escaped_pipe_inside_code_span_in_table() -> Result<()> {
         let text = indoc! {r"
@@ -511,6 +481,26 @@ mod tests {
         let rule = MD038::new();
         let actual = rule.check(&doc)?;
         let expected = vec![rule.to_violation(path, Sourcepos::from((1, 11, 1, 25)))];
+        assert_eq!(actual, expected);
+        Ok(())
+    }
+
+    // Two escapes make the span two columns wider than its literal, as the pair
+    // of spaces `CommonMark` removes would.
+    #[test]
+    fn check_no_errors_with_two_escaped_pipes_in_code_span_in_table() -> Result<()> {
+        let text = indoc! {r"
+            | a |
+            | --- |
+            | `x\|y\|z` |
+        "}
+        .to_owned();
+        let path = Path::new("test.md").to_path_buf();
+        let arena = Arena::new();
+        let doc = Document::new(&arena, path, text)?;
+        let rule = MD038::new();
+        let actual = rule.check(&doc)?;
+        let expected = vec![];
         assert_eq!(actual, expected);
         Ok(())
     }

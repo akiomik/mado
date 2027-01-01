@@ -51,7 +51,7 @@ impl MD007 {
 
         // The first ancestor is the bullet's own list.
         for node in item_node.ancestors().skip(2) {
-            match node.data.borrow().value {
+            match &node.data.borrow().value {
                 NodeValue::Item(parent) => {
                     width += parent.padding;
                     if parent.list_type == ListType::Bullet {
@@ -101,7 +101,7 @@ impl RuleLike for MD007 {
 
         for node in doc.ast.descendants() {
             let data = node.data.borrow();
-            if let NodeValue::Item(item) = data.value
+            if let NodeValue::Item(item) = &data.value
                 && item.list_type == ListType::Bullet
             {
                 let is_misindented = match self.nested_offset(node) {

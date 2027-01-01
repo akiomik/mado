@@ -78,7 +78,7 @@ impl RuleLike for MD035 {
         let mut maybe_hr = None;
 
         for node in doc.ast.children() {
-            if node.data.borrow().value == NodeValue::ThematicBreak {
+            if matches!(node.data.borrow().value, NodeValue::ThematicBreak(_)) {
                 positions.push(node.data.borrow().sourcepos.start.line);
             }
         }
