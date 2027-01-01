@@ -13,7 +13,7 @@ parsed and therefore what gets reported.
 
 ## [Unreleased]
 
-## [0.5.1] - 2027-01-01
+## [0.5.1] - 2027-01-02
 
 ### Changed
 
