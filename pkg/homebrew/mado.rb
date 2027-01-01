@@ -7,25 +7,25 @@ class Mado < Formula
 
   on_macos do
     on_arm do
-      url "https://github.com/akiomik/mado/releases/download/v0.5.0/mado-macOS-arm64.tar.gz"
-      sha256 "1a7f59b9e0803150c1448f217c5cbd9e14c394a74f2a34482693dc89d00608de"
+      url "https://github.com/akiomik/mado/releases/download/v0.5.1/mado-macOS-arm64.tar.gz"
+      sha256 "dfd76a5fca45abea680b84f183d1a2da1f193f263d2c57714a36927c0891588a"
     end
 
     on_intel do
-      url "https://github.com/akiomik/mado/releases/download/v0.5.0/mado-macOS-x86_64.tar.gz"
-      sha256 "918c9c55f1b809f59844ad397493f3350267d3678d0760f8cd3d8d86b716183d"
+      url "https://github.com/akiomik/mado/releases/download/v0.5.1/mado-macOS-x86_64.tar.gz"
+      sha256 "b37e1d7b375d8aa6c5bedba4e4c05819b9e59a2bb83fa7e2f0525be0ca13714f"
     end
   end
 
   on_linux do
     on_arm do
-      url "https://github.com/akiomik/mado/releases/download/v0.5.0/mado-Linux-gnu-arm64.tar.gz"
-      sha256 "5727105de7a9f9ea87caa86f4a05a9ee9a8ff74887758f9898b823e65dbc83f5"
+      url "https://github.com/akiomik/mado/releases/download/v0.5.1/mado-Linux-gnu-arm64.tar.gz"
+      sha256 "e0ce607ba42d9403abfc5f6ebe008829d7503989b948512ceec0a05df5108576"
     end
 
     on_intel do
-      url "https://github.com/akiomik/mado/releases/download/v0.5.0/mado-Linux-gnu-x86_64.tar.gz"
-      sha256 "596f1b0991cf825a76ea542481f02769b24260eb9c3e72a600903ae76cf15d47"
+      url "https://github.com/akiomik/mado/releases/download/v0.5.1/mado-Linux-gnu-x86_64.tar.gz"
+      sha256 "3fa358fa5584d181da305160dfc1edea9ae7c6cb3dc2a70613f5e24746e9bc68"
     end
   end
 
