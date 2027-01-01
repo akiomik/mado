@@ -48,16 +48,23 @@ fn reports(linter: &Linter, text: &str) -> Result<Vec<(String, usize, usize)>> {
     Ok(reports)
 }
 
-/// Whether `written`, the line from the column reported, begins with what the
-/// rule is about. A wrong place can still be one the document has.
-fn is_subject(rule: &str, written: &[u8]) -> bool {
-    match rule {
-        "MD033" => written.starts_with(b"<"),
-        "MD034" => written.starts_with(b"http://"),
-        "MD037" => written.starts_with(b"*") || written.starts_with(b"_"),
-        "MD038" => written.starts_with(b"`"),
-        _ => true,
+/// Whether a report of `rule` can start at byte `start` of `line`, which for some
+/// rules has to be what they are about: a wrong place can still be one the
+/// document has.
+fn can_start(rule: &str, line: &str, start: usize) -> bool {
+    // MD013 counts bytes, so its column can be one inside a character.
+    if rule == "MD013" {
+        return start <= line.len();
     }
+
+    // The column past the end of the line is where something missing goes.
+    line.get(start..).is_some_and(|written| match rule {
+        "MD033" => written.starts_with('<'),
+        "MD034" => written.starts_with("http://"),
+        "MD037" => written.starts_with(['*', '_']),
+        "MD038" => written.starts_with('`'),
+        _ => true,
+    })
 }
 
 /// The first thing wrong with the reports on `text`.
@@ -66,14 +73,13 @@ fn problem(linter: &Linter, text: &str) -> Result<Option<String>> {
     let lines: Vec<_> = text.lines().collect();
 
     for (rule, line, column) in &reports {
-        // The column past the end of the line is where something missing goes.
-        // MD013 counts bytes, so its column can be one inside a character.
-        let written = line
-            .checked_sub(1)
-            .and_then(|index| lines.get(index))
-            .and_then(|line| line.as_bytes().get(column.checked_sub(1)?..));
+        let found = line.checked_sub(1).and_then(|index| lines.get(index));
+        let start = column.checked_sub(1);
 
-        if !written.is_some_and(|written| is_subject(rule, written)) {
+        if !found
+            .zip(start)
+            .is_some_and(|(written, start)| can_start(rule, written, start))
+        {
             return Ok(Some(format!("{rule} names {line}:{column}")));
         }
     }
