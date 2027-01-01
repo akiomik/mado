@@ -29,6 +29,8 @@ parsed and therefore what gets reported.
   whose destination is on the line below its text. They were those of an earlier
   line, in MD033, MD034, MD037, MD038 and MD039, and in MD002, MD041 and other
   rules that name the paragraph or the heading itself (#559, closes #423)
+- MD032: name a column the line has. For a list whose last line starts before its
+  first, the column was the one the list starts in (#560)
 - MD037: report spaced emphasis whose markers are written on either side of a
   code span, raw HTML, a link or an image in a paragraph, a heading or a table
   cell. Each of those splits the text around it into two nodes, and the rule
