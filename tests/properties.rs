@@ -52,13 +52,9 @@ fn reports(linter: &Linter, text: &str) -> Result<Vec<(String, usize, usize)>> {
 /// rules has to be what they are about: a wrong place can still be one the
 /// document has.
 fn can_start(rule: &str, line: &str, start: usize) -> bool {
-    // MD013 counts bytes, so its column can be one inside a character.
-    if rule == "MD013" {
-        return start < line.len();
-    }
-
     // The column past the end of the line is where something missing goes.
     line.get(start..).is_some_and(|written| match rule {
+        "MD013" => !written.is_empty(),
         "MD033" => written.starts_with('<'),
         "MD034" => written.starts_with("http://"),
         "MD037" => written.starts_with(['*', '_']),

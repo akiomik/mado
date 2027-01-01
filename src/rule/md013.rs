@@ -1,8 +1,5 @@
-use std::sync::LazyLock;
-
 use comrak::nodes::{NodeValue, Sourcepos};
 use miette::Result;
-use regex::Regex;
 
 use crate::{Document, collection::RangeSet, violation::Violation};
 
@@ -58,11 +55,6 @@ impl RuleLike for MD013 {
 
     #[inline]
     fn check(&self, doc: &Document) -> Result<Vec<Violation>> {
-        static RE: LazyLock<Regex> = LazyLock::new(|| {
-            #[allow(clippy::unwrap_used)]
-            Regex::new(r"\s").unwrap()
-        });
-
         let mut violations = vec![];
 
         let mut code_block_ranges = RangeSet::new();
@@ -99,8 +91,13 @@ impl RuleLike for MD013 {
                 continue;
             }
 
-            if line.len() > self.line_length && RE.is_match_at(line, self.line_length) {
-                let position = Sourcepos::from((lineno, self.line_length + 1, lineno, line.len()));
+            // The length is in characters, as in `mdl`, and a column in bytes.
+            let Some((limit, _)) = line.char_indices().nth(self.line_length) else {
+                continue;
+            };
+
+            if line[limit..].contains(char::is_whitespace) {
+                let position = Sourcepos::from((lineno, limit + 1, lineno, line.len()));
                 let violation = self.to_violation(doc.path.clone(), position);
                 violations.push(violation);
             }
@@ -330,6 +327,23 @@ mod tests {
         let rule = MD013::new(34, false, false);
         let actual = rule.check(&doc)?;
         let expected = vec![];
+        assert_eq!(actual, expected);
+        Ok(())
+    }
+
+    // 34 characters are within the limit, however many bytes they take, and the
+    // column of the 35th is where it is on the line.
+    #[test]
+    fn check_errors_with_multibyte_text() -> Result<()> {
+        let within = format!("{} \u{3042}", "\u{3042}".repeat(32));
+        let beyond = format!("{}x \u{3042}", "\u{3042}".repeat(34));
+        let text = format!("{within}\n{beyond}\n");
+        let path = Path::new("test.md").to_path_buf();
+        let arena = Arena::new();
+        let doc = Document::new(&arena, path.clone(), text)?;
+        let rule = MD013::new(34, true, true);
+        let actual = rule.check(&doc)?;
+        let expected = vec![rule.to_violation(path, Sourcepos::from((2, 103, 2, 107)))];
         assert_eq!(actual, expected);
         Ok(())
     }
