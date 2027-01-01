@@ -22,6 +22,12 @@ impl MD032 {
     pub const fn new() -> Self {
         Self {}
     }
+
+    /// The column the text of `line` starts at.
+    fn first_column(doc: &Document, line: usize) -> usize {
+        let line = doc.lines.get(line - 1).map_or("", String::as_str);
+        line.len() - line.trim_start_matches([' ', '\t']).len() + 1
+    }
 }
 
 impl RuleLike for MD032 {
@@ -66,6 +72,12 @@ impl RuleLike for MD032 {
                 {
                     let mut bottom_position = prev_position;
                     bottom_position.start.line = bottom_position.end.line;
+                    // The list's column is where its first line starts, and the
+                    // last one can start before it.
+                    bottom_position.start.column = bottom_position
+                        .start
+                        .column
+                        .min(Self::first_column(doc, bottom_position.end.line));
                     let violation = self.to_violation(doc.path.clone(), bottom_position);
                     violations.push(violation);
                     continue;
@@ -432,6 +444,21 @@ mod tests {
         let rule = MD032::new();
         let actual = rule.check(&doc)?;
         let expected = vec![];
+        assert_eq!(actual, expected);
+        Ok(())
+    }
+
+    // The list starts in column 3, and the line named is one that starts before
+    // it.
+    #[test]
+    fn check_errors_with_last_item_before_first() -> Result<()> {
+        let text = "  * a\n* b\n```\ncode\n```\n".to_owned();
+        let path = Path::new("test.md").to_path_buf();
+        let arena = Arena::new();
+        let doc = Document::new(&arena, path.clone(), text)?;
+        let rule = MD032::new();
+        let actual = rule.check(&doc)?;
+        let expected = vec![rule.to_violation(path, Sourcepos::from((2, 1, 2, 3)))];
         assert_eq!(actual, expected);
         Ok(())
     }
