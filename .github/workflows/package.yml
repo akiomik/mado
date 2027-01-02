@@ -67,7 +67,7 @@ jobs:
       with:
         persist-credentials: false
     - name: Install Rust toolchain
-      uses: actions-rust-lang/setup-rust-toolchain@v2.0.1
+      uses: actions-rust-lang/setup-rust-toolchain@v2.0.2
       with:
         target: ${{ matrix.platform.target }}
         cache: false # A release is not built out of a cache.
