@@ -3,10 +3,12 @@
 
 use std::fs;
 
+use globset::Glob;
 use mado::Config;
 use miette::Context as _;
 use miette::IntoDiagnostic as _;
 use miette::Result;
+use miette::ensure;
 use pretty_assertions::assert_eq;
 use serde_json::Map;
 use serde_json::Value;
@@ -63,6 +65,55 @@ fn choices(schema: &Value) -> Vec<Value> {
                 .collect::<Vec<_>>()
         })
         .collect()
+}
+
+/// Checks `value` against the types and the choices of the schema. The limits of
+/// a number are not looked at: some are tighter than what mado loads.
+fn takes(schema: &Value, value: &Value) -> Result<()> {
+    let kind = match value {
+        Value::Null => "null",
+        Value::Bool(_) => "boolean",
+        Value::Number(_) => "number",
+        Value::String(_) => "string",
+        Value::Array(_) => "array",
+        Value::Object(_) => "object",
+    };
+    ensure!(
+        schema.get("type").is_some_and(|expected| expected == kind),
+        "`{value}` is not of the type in the schema"
+    );
+
+    if let Some(choices) = schema.get("enum").and_then(Value::as_array) {
+        ensure!(choices.contains(value), "`{value}` is not a choice");
+    }
+
+    if let Some(items) = value.as_array() {
+        let schema = schema.get("items").wrap_err("no schema for the items")?;
+        items.iter().try_for_each(|item| takes(schema, item))?;
+    }
+
+    if let Some(table) = value.as_object() {
+        let properties = properties(schema)?;
+        for (key, entry) in table {
+            properties
+                .get(key)
+                .wrap_err("no such key")
+                .and_then(|property| takes(property, entry))
+                .wrap_err_with(|| format!("at `{key}`"))?;
+        }
+    }
+
+    Ok(())
+}
+
+#[test]
+fn takes_what_mado_writes() -> Result<()> {
+    let mut config = Config::default();
+    // Empty by default, which says nothing about what goes in them.
+    config.lint.exclude = vec![Glob::new("*.md").into_diagnostic()?];
+    config.lint.md033.allowed_elements = vec!["br".to_owned()];
+
+    takes(&schema()?, &serde_json::to_value(config).into_diagnostic()?)
 }
 
 #[test]
