@@ -14,13 +14,18 @@ jobs:
 
     strategy:
       fail-fast: false
-      # The entrypoint builds the asset name from `uname -m`, which differs
-      # between these two, so testing only one leaves the other's name
-      # unchecked. Both are free for public repositories.
+      # The entrypoint builds the asset name from `uname`, which differs between
+      # all of these, so leaving one out leaves its name unchecked. All are free
+      # for public repositories, but a macOS runner can take an hour to come, so
+      # a pull request does not wait for one.
       matrix:
-        runs-on:
-          - ubuntu-latest
-          - ubuntu-24.04-arm
+        runs-on: ${{ fromJSON(github.event_name == 'push'
+          && '["ubuntu-latest", "ubuntu-24.04-arm", "windows-latest", "macos-latest"]'
+          || '["ubuntu-latest", "ubuntu-24.04-arm", "windows-latest"]') }}
+
+    defaults:
+      run:
+        shell: bash
 
     permissions:
       contents: read # Reading the newest release.
@@ -48,6 +53,25 @@ jobs:
         uses: ./
         with:
           version: ${{ steps.release.outputs.tag }}
+      # The run above passes when there is nothing to report, and would as well
+      # if the action lost mado's exit status or mado saw no files.
+      - name: Write a file with a violation
+        run: echo '#Hello' > violation.md
+      - name: Use local action on the violation
+        id: violation
+        continue-on-error: true
+        uses: ./
+        with:
+          args: check violation.md
+          version: ${{ steps.release.outputs.tag }}
+      - name: Check that the action failed
+        env:
+          OUTCOME: ${{ steps.violation.outcome }}
+        run: |
+          if [ "$OUTCOME" != "failure" ]; then
+            echo "the action reported a violation with: $OUTCOME" >&2
+            exit 1
+          fi
 
   # `Test Action` is a required status check on `main`, matched by name, so it
   # has to stay one context however many runners the matrix grows to. This job
