@@ -37,13 +37,17 @@ if [[ ! -x "$COMMAND" ]]; then
     DOWNLOAD_FILE="mado-Linux-gnu-$ARCH.tar.gz"
   fi
 
-  echo "Downloading '$COMMAND' $VERSION"
-  wget  --progress=dot:mega "https://github.com/akiomik/mado/releases/download/$VERSION/$DOWNLOAD_FILE"
+  DOWNLOAD_URL="https://github.com/akiomik/mado/releases/download/$VERSION/$DOWNLOAD_FILE"
 
+  echo "Downloading '$COMMAND' $VERSION"
   mkdir -p $INSTALL_DIR
   if [[ "$UNAME" == CYGWIN* || "$UNAME" == MINGW* || "$UNAME" == MSYS* ]] ; then
-    unzip -o $DOWNLOAD_FILE -d $INSTALL_DIR "$COMMAND.exe"
+    # The shell of a Windows runner has neither `wget` nor `unzip`. The `tar`
+    # that comes with Windows reads a zip, and the one on `PATH` does not.
+    curl --fail --silent --show-error --location --remote-name "$DOWNLOAD_URL"
+    "$(cygpath "$SYSTEMROOT")/System32/tar.exe" -xvf $DOWNLOAD_FILE -C $INSTALL_DIR "$COMMAND.exe"
   else
+    wget  --progress=dot:mega "$DOWNLOAD_URL"
     tar -xvf $DOWNLOAD_FILE -C $INSTALL_DIR $COMMAND
   fi
 
