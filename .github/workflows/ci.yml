@@ -47,6 +47,17 @@ jobs:
         env:
           CLICOLOR_FORCE: true
           TZ: 'Asia/Tokyo'
+      # `cargo test` passes on the targets it finds, which can be none: one that
+      # is turned off in `Cargo.toml` is left out without a word.
+      - name: Check that the library and every file in tests are tested
+        shell: bash
+        run: |
+          diff \
+            <(printf '%s\n' "$PWD/src/lib.rs" "$PWD"/tests/*.rs | sort) \
+            <(cargo metadata --locked --no-deps --format-version 1 |
+              jq -r '.packages[] | select(.name == "mado") | .targets[]
+                | select(.test and (.kind[0] | . == "lib" or . == "test")) | .src_path' |
+              sort)
 
   # mado looks for its global configuration elsewhere on Windows, writes paths
   # with other separators there and uses another allocator, and a release has a
@@ -123,6 +134,12 @@ jobs:
         env:
           RUSTDOCFLAGS: -D warnings
         run: cargo doc --locked --no-deps --document-private-items --all-features --workspace
+      # The step above leaves the binary out without a word, since the library
+      # has the same name and both would be written to the same place.
+      - name: Check documentation of the binary
+        env:
+          RUSTDOCFLAGS: -D warnings
+        run: cargo doc --locked --no-deps --document-private-items --all-features --bin mado
 
   coverage:
     name: Code Coverage
