@@ -48,6 +48,26 @@ jobs:
           CLICOLOR_FORCE: true
           TZ: 'Asia/Tokyo'
 
+  # mado looks for its global configuration elsewhere on Windows, writes paths
+  # with other separators there and uses another allocator, and a release has a
+  # binary for it. macOS shares all of its code with Linux.
+  #
+  # Its own job rather than a matrix with the one above: `Test Suite` is a
+  # required status check, matched by name.
+  test-windows:
+    name: Test Suite (Windows)
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7.0.1
+      - name: Install Rust toolchain
+        uses: actions-rust-lang/setup-rust-toolchain@v2.0.1
+      - name: Run tests
+        run: cargo test --locked --all-features --workspace
+        env:
+          CLICOLOR_FORCE: true
+          TZ: 'Asia/Tokyo'
+
   rustfmt:
     name: Rustfmt
     runs-on: ubuntu-latest
