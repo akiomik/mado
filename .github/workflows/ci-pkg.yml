@@ -35,17 +35,28 @@ jobs:
         run: brew info mado
       - name: Run Homebrew Test Bot
         run: brew test-bot --only-formulae --skip-dependents --skip-online-checks mado
-      # The bot downloads for the machine it runs on, and the formula carries a
-      # checksum for each of the others as well.
-      - name: Check the checksums of every platform
-        run: |
-          for os in macos linux; do
-            for arch in arm intel; do
-              brew fetch --force --formula --os="$os" --arch="$arch" akiomik/mado/mado
-            done
-          done
       - name: Revert renaming
         run: mv /opt/homebrew/Library/Taps/akiomik/homebrew-mado /opt/homebrew/Library/Taps/akiomik/mado
+
+  # The job above downloads for the machine it runs on, and the formula carries
+  # a checksum for each of the others as well. `brew fetch --os` looks for a
+  # bottle there, and is content when there is none.
+  homebrew-checksums:
+    name: Check Homebrew checksums
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7.0.1
+      - name: Check the checksum of every platform
+        shell: bash
+        run: |
+          sed -nE 's/^ *(url|sha256) "(.+)"$/\2/p' pkg/homebrew/mado.rb | paste - - > checksums.txt
+          cat checksums.txt
+          [ "$(sort -u checksums.txt | wc -l)" -eq 4 ]
+          while read -r url sha256; do
+            curl --fail --silent --show-error --location --output archive "$url"
+            echo "$sha256  archive" | sha256sum --check --strict
+          done < checksums.txt
 
   scoop:
     name: Test Scoop
