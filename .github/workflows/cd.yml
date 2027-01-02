@@ -41,90 +41,12 @@ jobs:
       shell: bash
       run: bash scripts/release/extract-changelog.sh "${GITHUB_REF_NAME#v}" > /dev/null
 
-  # Builds the binaries, which runs the build scripts and proc macros of every
-  # dependency, so these jobs can only read the repository. The publish job
-  # uploads what they package.
+  # The same workflow packages every push to `main`, so that a platform that
+  # does not build is found before there is a tag.
   package:
-    name: Package - ${{ matrix.platform.os-name }}
+    name: Package
     needs: preflight
-    runs-on: ${{ matrix.platform.runs-on }}
-
-    strategy:
-      fail-fast: false
-      matrix:
-        platform:
-          # `archive` is the asset name that `action/entrypoint.sh`, the package
-          # manifests and the `justfile` download, so it cannot change.
-          - os-name: Linux-x86_64
-            runs-on: ubuntu-latest
-            target: x86_64-unknown-linux-gnu
-            archive: mado-Linux-gnu-x86_64.tar.gz
-          - os-name: Linux-aarch64
-            runs-on: ubuntu-24.04-arm
-            target: aarch64-unknown-linux-gnu
-            archive: mado-Linux-gnu-arm64.tar.gz
-          - os-name: macOS-x86_64
-            runs-on: macOS-latest
-            target: x86_64-apple-darwin
-            archive: mado-macOS-x86_64.tar.gz
-          - os-name: macOS-aarch64
-            runs-on: macOS-latest
-            target: aarch64-apple-darwin
-            archive: mado-macOS-arm64.tar.gz
-          - os-name: Windows-x86_64
-            runs-on: windows-latest
-            target: x86_64-pc-windows-msvc
-            archive: mado-Windows-msvc-x86_64.zip
-
-    steps:
-    - name: Checkout repository
-      uses: actions/checkout@v7.0.1
-      with:
-        persist-credentials: false
-    - name: Install Rust toolchain
-      uses: actions-rust-lang/setup-rust-toolchain@v2.0.1
-      with:
-        target: ${{ matrix.platform.target }}
-        cache: false # CD runs months apart, so there is no cache worth restoring.
-    - name: Build binary
-      run: cargo build --locked --release --target ${{ matrix.platform.target }}
-      env:
-        CARGO_PROFILE_RELEASE_STRIP: true
-    # Each archive holds the binary, CHANGELOG.md and README.md at its top
-    # level, with a `.sha256` beside it, as `actions-rust-release` made them:
-    # the `justfile` reads the hash from the start of that file.
-    - name: Package artifacts (Unix)
-      if: runner.os != 'Windows'
-      shell: bash
-      env:
-        ARCHIVE: ${{ matrix.platform.archive }}
-        TARGET: ${{ matrix.platform.target }}
-      run: |
-        staging="$(mktemp -d)"
-        cp "target/${TARGET}/release/mado" CHANGELOG.md README.md "$staging"
-        tar czf "$ARCHIVE" -C "$staging" mado CHANGELOG.md README.md
-        shasum --algorithm 256 "$ARCHIVE" > "$ARCHIVE.sha256"
-    - name: Package artifacts (Windows)
-      if: runner.os == 'Windows'
-      shell: pwsh
-      env:
-        ARCHIVE: ${{ matrix.platform.archive }}
-        TARGET: ${{ matrix.platform.target }}
-      run: |
-        $staging = Join-Path $env:RUNNER_TEMP 'package'
-        New-Item -ItemType Directory -Path $staging | Out-Null
-        Copy-Item "target\$env:TARGET\release\mado.exe", CHANGELOG.md, README.md $staging
-        7z a $env:ARCHIVE "$staging\*"
-        if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-        $hash = (Get-FileHash $env:ARCHIVE -Algorithm SHA256).Hash.ToLower()
-        [IO.File]::WriteAllText("$PWD\$env:ARCHIVE.sha256", "$hash *$env:ARCHIVE`n")
-    - uses: actions/upload-artifact@v7.0.2
-      with:
-        name: binary-${{ matrix.platform.os-name }}
-        path: ${{ matrix.platform.archive }}*
-        if-no-files-found: error
-        # Long enough to re-run the publish job after a failed upload.
-        retention-days: 7
+    uses: ./.github/workflows/package.yml
 
   # Uploads the packaged binaries in one go. This is the only job that can
   # write to the repository, so it runs no build and no third-party action:
@@ -152,18 +74,9 @@ jobs:
         pattern: binary-*
         path: dist
         merge-multiple: true
-    # The package jobs name the files, so check that exactly the expected set
-    # arrived before uploading any of it. Keep the names in step with the
-    # package matrix.
     - name: Check the packaged files
-      working-directory: dist
-      run: |
-        for archive in mado-Linux-gnu-x86_64.tar.gz mado-Linux-gnu-arm64.tar.gz mado-macOS-x86_64.tar.gz mado-macOS-arm64.tar.gz mado-Windows-msvc-x86_64.zip; do
-          echo "$archive"
-          echo "$archive.sha256"
-        done | sort > ../expected.txt
-        printf '%s\n' * | sort > ../actual.txt
-        diff ../expected.txt ../actual.txt
+      shell: bash
+      run: bash scripts/release/check-packages.sh dist
     # Pushing the tag is the only way to release. `gh release create` uploads
     # to a draft and publishes it last, as an immutable release takes no
     # assets once it is published. So a release that is already there, such as
