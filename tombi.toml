@@ -1,0 +1,13 @@
+[format.rules]
+line-ending = "lf"
+line-width = 80
+
+# Tables and keys stay in the order they are written in. Tombi would sort those
+# of `Cargo.toml` and part the lints there from the comments that head them.
+[schema.format.rules]
+array-values-order.enabled = false
+table-keys-order.enabled = false
+
+[[schemas]]
+path = "pkg/json-schema/mado.json"
+include = ["**/mado.toml"]

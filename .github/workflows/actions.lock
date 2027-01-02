@@ -21,8 +21,9 @@ workflows:
         - 'actions/upload-artifact@v7.0.2'
         - 'codecov/codecov-action@v7.1.1'
         - 'taiki-e/install-action@v2.90.16'
-    '.github/workflows/taplo.yml':
+    '.github/workflows/tombi.yml':
         - 'actions/checkout@v7.0.1'
+        - 'taiki-e/install-action@v2.90.16'
     '.github/workflows/typos.yml':
         - 'actions/checkout@v7.0.1'
         - 'akiomik/.github@main'
