@@ -1,0 +1,30 @@
+name: Tombi
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+
+  tombi:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      # The action carries the version of Tombi and its hash, so Dependabot
+      # updates both with it.
+      - uses: taiki-e/install-action@v2.90.16
+        with:
+          tool: tombi
+      - name: Check formatting
+        run: tombi format --check
+      # Without `--error-on-warnings`, this passes when a schema cannot be
+      # fetched.
+      - name: Lint
+        run: tombi lint --error-on-warnings

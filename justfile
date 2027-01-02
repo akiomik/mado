@@ -7,14 +7,14 @@ default: fmt test lint
 fmt:
     cargo fmt --all --check
     nix fmt flake.nix
-    taplo format
+    tombi format
 
 test:
     CLICOLOR_FORCE=true cargo test --locked --all-features --workspace
 
 lint:
     cargo clippy --locked --all-targets --all-features --workspace -- -D warnings
-    taplo lint
+    tombi lint --error-on-warnings
 
 cov:
     CLICOLOR_FORCE=true cargo llvm-cov --locked --open

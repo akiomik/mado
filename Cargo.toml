@@ -9,6 +9,41 @@ edition = "2024"
 [workspace.dependencies]
 comrak = "1.4"
 
+[workspace.lints.clippy]
+cargo = { level = "warn", priority = -1 }
+complexity = { level = "warn", priority = -1 }
+correctness = { level = "warn", priority = -1 }
+perf = { level = "warn", priority = -1 }
+suspicious = { level = "warn", priority = -1 }
+pedantic = { level = "warn", priority = -1 }
+nursery = { level = "warn", priority = -1 }
+# pedantic
+module_name_repetitions = "allow"
+# restrictions
+absolute_paths = "warn"
+blanket_clippy_restriction_lints = "warn"
+clone_on_ref_ptr = "warn"
+empty_structs_with_brackets = "warn"
+exhaustive_enums = "warn"
+exhaustive_structs = "warn"
+expect_used = "warn"
+integer_division_remainder_used = "warn"
+missing_inline_in_public_items = "warn"
+shadow_unrelated = "warn"
+std_instead_of_alloc = "warn"
+std_instead_of_core = "warn"
+str_to_string = "warn"
+unwrap_in_result = "warn"
+unused_trait_names = "warn"
+unwrap_used = "warn"
+# TODO: Enable following rules
+allow_attributes_without_reason = "allow"
+arithmetic_side_effects = "allow"
+missing_errors_doc = "allow"
+missing_panics_doc = "allow"
+missing_docs_in_private_items = "allow"
+multiple_crate_versions = "allow"
+
 [package]
 name = "mado"
 description = "A fast Markdown linter."
@@ -16,6 +51,8 @@ version = "0.5.1"
 edition.workspace = true
 repository = "https://github.com/akiomik/mado"
 license = "Apache-2.0"
+# Cargo deprecates this, but nothing else in the package names the author.
+# tombi: lint.rules.deprecated.disabled = true
 authors = ["Akiomi Kamakura <akiomik@gmail.com>"]
 keywords = ["markdown", "lint"]
 categories = ["command-line-utilities", "development-tools"]
@@ -73,41 +110,6 @@ debug = true
 
 [lints]
 workspace = true
-
-[workspace.lints.clippy]
-cargo = { level = "warn", priority = -1 }
-complexity = { level = "warn", priority = -1 }
-correctness = { level = "warn", priority = -1 }
-perf = { level = "warn", priority = -1 }
-suspicious = { level = "warn", priority = -1 }
-pedantic = { level = "warn", priority = -1 }
-nursery = { level = "warn", priority = -1 }
-# pedantic
-module_name_repetitions = "allow"
-# restrictions
-absolute_paths = "warn"
-blanket_clippy_restriction_lints = "warn"
-clone_on_ref_ptr = "warn"
-empty_structs_with_brackets = "warn"
-exhaustive_enums = "warn"
-exhaustive_structs = "warn"
-expect_used = "warn"
-integer_division_remainder_used = "warn"
-missing_inline_in_public_items = "warn"
-shadow_unrelated = "warn"
-std_instead_of_alloc = "warn"
-std_instead_of_core = "warn"
-str_to_string = "warn"
-unwrap_in_result = "warn"
-unused_trait_names = "warn"
-unwrap_used = "warn"
-# TODO: Enable following rules
-allow_attributes_without_reason = "allow"
-arithmetic_side_effects = "allow"
-missing_errors_doc = "allow"
-missing_panics_doc = "allow"
-missing_docs_in_private_items = "allow"
-multiple_crate_versions = "allow"
 
 [[bench]]
 name = "trailing_space"
