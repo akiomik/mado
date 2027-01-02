@@ -19,7 +19,7 @@ jobs:
           persist-credentials: false
       # The action carries the version of Tombi and its hash, so Dependabot
       # updates both with it.
-      - uses: taiki-e/install-action@v2.90.16
+      - uses: taiki-e/install-action@v2.91.10
         with:
           tool: tombi
       - name: Check formatting

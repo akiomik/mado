@@ -10,23 +10,23 @@ workflows:
         - 'actions/checkout@v7.0.1'
     '.github/workflows/ci-pkg.yml':
         - 'actions/checkout@v7.0.1'
-        - 'cachix/install-nix-action@v32.1.0'
-        - 'homebrew/actions@2026.12.07.1'
+        - 'cachix/install-nix-action@v32.1.1'
+        - 'homebrew/actions@2026.12.28.1'
     '.github/workflows/ci.yml':
-        - 'actions-rust-lang/setup-rust-toolchain@v2.0.1'
+        - 'actions-rust-lang/setup-rust-toolchain@v2.0.2'
         - 'actions/checkout@v7.0.1'
         - 'actions/download-artifact@v8.0.2'
         - 'actions/upload-artifact@v7.0.2'
-        - 'codecov/codecov-action@v7.1.1'
-        - 'taiki-e/install-action@v2.90.16'
+        - 'codecov/codecov-action@v7.2.0'
+        - 'taiki-e/install-action@v2.91.10'
     '.github/workflows/package.yml':
-        - 'actions-rust-lang/setup-rust-toolchain@v2.0.1'
+        - 'actions-rust-lang/setup-rust-toolchain@v2.0.2'
         - 'actions/checkout@v7.0.1'
         - 'actions/download-artifact@v8.0.2'
         - 'actions/upload-artifact@v7.0.2'
     '.github/workflows/tombi.yml':
         - 'actions/checkout@v7.0.1'
-        - 'taiki-e/install-action@v2.90.16'
+        - 'taiki-e/install-action@v2.91.10'
     '.github/workflows/typos.yml':
         - 'actions/checkout@v7.0.1'
         - 'akiomik/.github@main'
@@ -34,9 +34,9 @@ workflows:
     '.github/workflows/verify-lockfile.yml':
         - 'actions/checkout@v7.0.1'
 dependencies:
-    'actions-rust-lang/setup-rust-toolchain@v2.0.1':
-        ref: 'v2.0.1'
-        commit: 'sha1-a188e68d0fd2bd36ad51dccb2b07ba6e75105f30'
+    'actions-rust-lang/setup-rust-toolchain@v2.0.2':
+        ref: 'v2.0.2'
+        commit: 'sha1-3f76200202540b8520e0c156f4476e06c333d410'
         owner_id: 103899579
         repo_id: 482610590
         uses:
@@ -66,14 +66,14 @@ dependencies:
         commit: 'sha1-6e6dd12ebb6f7bd995b835a79bcc2f6a847587a6'
         owner_id: 1457682
         repo_id: 671359373
-    'cachix/install-nix-action@v32.1.0':
-        ref: 'v32.1.0'
-        commit: 'sha1-382a9ed9481c7c1f94f68b72ef105b3417c73877'
+    'cachix/install-nix-action@v32.1.1':
+        ref: 'v32.1.1'
+        commit: 'sha1-f0447bf06aa65bf41cbcb8dc59be1676534b620c'
         owner_id: 36824654
         repo_id: 212301524
-    'codecov/codecov-action@v7.1.1':
-        ref: 'v7.1.1'
-        commit: 'sha1-303a32d7a59b442fa8d48b6a1cc6825c09c847a5'
+    'codecov/codecov-action@v7.2.0':
+        ref: 'v7.2.0'
+        commit: 'sha1-84b928902c8a96b3233d9019a0c1384c2a593d32'
         owner_id: 8226205
         repo_id: 200299178
         uses:
@@ -83,9 +83,9 @@ dependencies:
         commit: 'sha1-530a344fe896d73d3051f14d9985d10463c95fba'
         owner_id: 36412122
         repo_id: 181782286
-    'homebrew/actions@2026.12.07.1':
-        ref: '2026.12.07.1'
-        commit: 'sha1-b5774e604ae5b43db5b6eb59a831cb604f1ce660'
+    'homebrew/actions@2026.12.28.1':
+        ref: '2026.12.28.1'
+        commit: 'sha1-8cb84bb24421587dec8b6428eaff69339e71b29c'
         owner_id: 1503512
         repo_id: 202511568
     'swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0':
@@ -93,8 +93,8 @@ dependencies:
         commit: 'sha1-d1527c8f67ef9af357290475d4af4b0fab8f12e0'
         owner_id: 580492
         repo_id: 298565987
-    'taiki-e/install-action@v2.90.16':
-        ref: 'v2.90.16'
-        commit: 'sha1-ba5e746c23a7afe3397118297613968c6e2d46e6'
+    'taiki-e/install-action@v2.91.10':
+        ref: 'v2.91.10'
+        commit: 'sha1-fa9a24974447b01f323a039fb99616ba813a2037'
         owner_id: 43724913
         repo_id: 442947557
