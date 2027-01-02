@@ -33,7 +33,7 @@
               sha256 =
                 {
                   x86_64-linux = "10j8pgscwiyig195p2fg1pb224ny4qm9ycsyx486v9j1nndp0kny";
-                  aarch64-linux = "1f1blxshc45343awjiix6z1vziv82g3a4l5bynp445lr720fzp6z";
+                  aarch64-linux = "0f1blxshc45343awjiix6z1vziv82g3a4l5bynp445lr720fzp6z";
                   x86_64-darwin = "19hp3x612qm7n3935pfk17lil4cf119fzl5hzx22yi1rl6fchkiw";
                   aarch64-darwin = "0y45ygwi3l3r2az71zvf0qqbd3bj7ynhnjlgvg18g2djzflay7yk";
                 }

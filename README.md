@@ -179,11 +179,11 @@ differently on another machine.
 
 ## GitHub Actions
 
-Mado is compatible with GitHub Actions.
+Mado is compatible with teh GitHub Actions.
 
 ```yaml
 # Basic usage (runs `mado check .`)
-- uses: akiomik/mado@v0.5.1
+- uses: akiomik/mado@main
 
 # Custom usage (runs `mado` with specified arguments)
 - uses: akiomik/mado@v0.5.1

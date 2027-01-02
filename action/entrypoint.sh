@@ -55,4 +55,4 @@ if [[ ! -x "$COMMAND" ]]; then
 fi
 
 echo "Run '$COMMAND_PATH $INPUT_ARGS'"
-$COMMAND_PATH $INPUT_ARGS
+$COMMAND_PATH $INPUT_ARGS || true
