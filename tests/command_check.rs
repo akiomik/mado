@@ -2,6 +2,7 @@ use std::fs::File;
 use std::fs::create_dir_all;
 use std::fs::write;
 use std::io::Write as _;
+use std::path::MAIN_SEPARATOR_STR;
 use std::path::Path;
 use std::path::PathBuf;
 
@@ -58,6 +59,12 @@ fn check_in(dir: &Path, args: &[&str]) -> Command {
     cmd
 }
 
+/// What mado writes for `report` here: a path keeps the separators it was
+/// walked with, and those are the platform's.
+fn native(report: &str) -> String {
+    report.replace('/', MAIN_SEPARATOR_STR)
+}
+
 fn policy(root: &Path, value: &str) -> Result<()> {
     write(
         root.join("mado.toml"),
@@ -100,7 +107,7 @@ fn check_does_not_read_gitignore_without_git_metadata() -> Result<()> {
     with_tree(IGNORED_BUILD_OUTPUT, |root| {
         // The default is what Git does, and Git does nothing here.
         let assert = check_in(root, &["."]).assert();
-        assert.failure().stdout(REPORTED);
+        assert.failure().stdout(native(REPORTED));
         Ok(())
     })
 }
@@ -123,7 +130,7 @@ fn check_reads_no_gitignore_when_told_never() -> Result<()> {
         policy(root, "never")?;
 
         let assert = check_in(root, &["."]).assert();
-        assert.failure().stdout(REPORTED);
+        assert.failure().stdout(native(REPORTED));
         Ok(())
     })
 }
@@ -252,13 +259,13 @@ fn check_does_not_read_the_global_git_ignore_file() -> Result<()> {
                 .env("HOME", root.join("home"))
                 .env("XDG_CONFIG_HOME", root.join("home/.config"))
                 .assert();
-            assert.failure().stdout(indoc! {"
+            assert.failure().stdout(native(indoc! {"
                 ./globally-ignored.md:1:1: MD018 No space after hash on atx style header
                 ./globally-ignored.md:1:1: MD041 First line in file should be a top level header
                 ./globally-ignored.md:1:1: MD047 File should end with a single newline character
 
                 Found 3 errors.
-            "});
+            "}));
             Ok(())
         },
     )
@@ -275,13 +282,13 @@ fn check_does_not_read_the_repository_exclude_file() -> Result<()> {
             // It lives in the Git metadata rather than the tree, so it does not
             // travel with a source archive either.
             let assert = check_in(root, &["."]).assert();
-            assert.failure().stdout(indoc! {"
+            assert.failure().stdout(native(indoc! {"
                 ./locally-ignored.md:1:1: MD018 No space after hash on atx style header
                 ./locally-ignored.md:1:1: MD041 First line in file should be a top level header
                 ./locally-ignored.md:1:1: MD047 File should end with a single newline character
 
                 Found 3 errors.
-            "});
+            "}));
             Ok(())
         },
     )
@@ -350,6 +357,34 @@ fn check_quiet_with_config() -> Result<()> {
         assert.success().stdout("");
         Ok(())
     })
+}
+
+#[test]
+fn check_reads_the_global_configuration() -> Result<()> {
+    // Where the README says the file goes.
+    let path = if cfg!(windows) {
+        "home/AppData/Roaming/mado/mado.toml"
+    } else {
+        "home/.config/mado/mado.toml"
+    };
+
+    with_tree(
+        &[
+            (path, "[lint]\nquiet = true\n"),
+            ("proj/test.md", "# Hello\n"),
+        ],
+        |root| {
+            let home = root.join("home");
+
+            let assert = check_in(&root.join("proj"), &["."])
+                .env("HOME", &home)
+                .env_remove("XDG_CONFIG_HOME")
+                .env("APPDATA", home.join("AppData/Roaming"))
+                .assert();
+            assert.success().stdout("");
+            Ok(())
+        },
+    )
 }
 
 #[test]
