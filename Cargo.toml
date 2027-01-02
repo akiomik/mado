@@ -47,7 +47,7 @@ multiple_crate_versions = "allow"
 [package]
 name = "mado"
 description = "A fast Markdown linter."
-version = "0.5.1"
+version = "0.5.2"
 edition.workspace = true
 repository = "https://github.com/akiomik/mado"
 license = "Apache-2.0"
