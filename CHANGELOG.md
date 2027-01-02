@@ -16,7 +16,7 @@ parsed and therefore what gets reported.
 ### Fixed
 
 - The GitHub Action runs on Windows runners, where it looked for a `wget` and an
-  `unzip` that are not there (#PRNUM)
+  `unzip` that are not there (#571)
 
 ## [0.5.1] - 2027-01-02
 
