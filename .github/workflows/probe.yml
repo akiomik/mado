@@ -1,0 +1,108 @@
+name: Probe
+on:
+  push:
+    branches: ['probe/**']
+permissions:
+  contents: read
+jobs:
+  rust:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions-rust-lang/setup-rust-toolchain@v2.0.1
+        with:
+          cache: false
+      - run: cargo test --locked --all-features --workspace --no-fail-fast
+        env:
+          CLICOLOR_FORCE: true
+          TZ: 'Asia/Tokyo'
+  action:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - name: clean tree
+        id: clean
+        continue-on-error: true
+        uses: ./
+      - name: bad file
+        id: bad
+        continue-on-error: true
+        uses: ./
+        with:
+          args: check probe-bad.md
+      - shell: bash
+        run: |
+          echo "PROBE action clean=${{ steps.clean.outcome }} bad=${{ steps.bad.outcome }}"
+  scoop:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - shell: pwsh
+        run: |
+          $installer = Join-Path $env:RUNNER_TEMP 'install-scoop.ps1'
+          Invoke-RestMethod -Uri https://get.scoop.sh -OutFile $installer
+          & $installer -RunAsAdmin
+          Join-Path $HOME 'scoop\shims' >> $env:GITHUB_PATH
+      - shell: bash
+        run: |
+          sed 's/a86fb5569a95/b86fb5569a95/' pkg/scoop/mado.json > pkg/scoop/badhash.json
+          sed 's/"bin": "mado.exe"/"bin": "madoo.exe"/' pkg/scoop/mado.json > pkg/scoop/badbin.json
+          sed 's/"version": "0.5.1"/"version": "0.5.0"/' pkg/scoop/mado.json > pkg/scoop/badver.json
+          sed 's/a86fb5569a95/b86fb5569a95/' pkg/winget/mado.yml > pkg/winget/badhash.yml
+          sed 's/RelativeFilePath: mado.exe/RelativeFilePath: madoo.exe/' pkg/winget/mado.yml > pkg/winget/badbin.yml
+      - {id: badhash, continue-on-error: true, run: 'scoop install pkg\scoop\badhash.json'}
+      - {if: always(), continue-on-error: true, run: 'scoop uninstall badhash'}
+      - {id: badbin, continue-on-error: true, run: 'scoop install pkg\scoop\badbin.json'}
+      - {if: always(), continue-on-error: true, run: 'scoop uninstall badbin'}
+      - {id: badver, continue-on-error: true, run: 'scoop install pkg\scoop\badver.json'}
+      - {id: runver, continue-on-error: true, run: 'mado --version'}
+      - run: scoop install winget
+      - run: winget settings --enable LocalManifestFiles
+      - {id: wbadhash, continue-on-error: true, run: 'winget install -m pkg\winget\badhash.yml'}
+      - {id: wbadbin, continue-on-error: true, run: 'winget install -m pkg\winget\badbin.yml'}
+      - {id: wgood, continue-on-error: true, run: 'winget install -m pkg\winget\mado.yml'}
+      - shell: bash
+        run: |
+          echo "PROBE scoop badhash=${{ steps.badhash.outcome }} badbin=${{ steps.badbin.outcome }} badver=${{ steps.badver.outcome }} runver=${{ steps.runver.outcome }}"
+          echo "PROBE winget badhash=${{ steps.wbadhash.outcome }} badbin=${{ steps.wbadbin.outcome }} good=${{ steps.wgood.outcome }}"
+  nix:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: cachix/install-nix-action@v32.1.0
+      - run: sed -i 's/aarch64-linux = "1f1/aarch64-linux = "0f1/' flake.nix
+      - {id: build, continue-on-error: true, run: nix build}
+      - {id: check, continue-on-error: true, run: nix flake check}
+      - run: echo "PROBE nix ${{ matrix.os }} broken-arm-hash build=${{ steps.build.outcome }} check=${{ steps.check.outcome }}"
+  homebrew:
+    runs-on: macos-latest
+    steps:
+      - uses: Homebrew/actions/setup-homebrew@2026.12.07.1
+        with:
+            stable: true
+        env:
+            HOMEBREW_TAP_REPOSITORY: /opt/homebrew/Library/Taps/akiomik/mado
+            HOMEBREW_TAP_NAME: akiomik/mado
+      - run: mv /opt/homebrew/Library/Taps/akiomik/mado /opt/homebrew/Library/Taps/akiomik/homebrew-mado
+      - run: brew trust akiomik/mado
+      - uses: actions/checkout@v7.0.1
+      - name: break the linux and the intel hash
+        run: |
+          sed -i '' 's/3fa358fa5584/4fa358fa5584/; s/e0ce607ba42d/f0ce607ba42d/; s/b37e1d7b375d/c37e1d7b375d/' pkg/homebrew/mado.rb
+          git -c user.name=p -c user.email=p@example.com commit -qam probe
+          git -C /opt/homebrew/Library/Taps/akiomik/homebrew-mado diff HEAD --stat || true
+      - run: pwd; ls; git log -2 --oneline; brew info mado
+      - {id: bot, continue-on-error: true, run: 'brew test-bot --only-formulae --skip-dependents --skip-online-checks mado'}
+      - run: echo "PROBE brew other-platform-hashes bot=${{ steps.bot.outcome }}"
