@@ -1,7 +1,7 @@
 # yaml-language-server: $schema=https://aka.ms/winget-manifest.singleton.1.9.0.schema.json
 
 PackageIdentifier: AkiomiKamakura.Mado
-PackageVersion: 0.5.0
+PackageVersion: 0.5.1
 PackageLocale: en-US
 PackageName: Mado
 ShortDescription: A fast Markdown linter written in Rust.

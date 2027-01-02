@@ -94,6 +94,3 @@ level = 1
 
 [lint.md046]
 style = "fenced"
-
-[lint.md999]
-level = 1

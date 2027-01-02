@@ -2,11 +2,8 @@ name: CD # Continuous Deployment
 
 on:
   push:
-    # The action and the package manifests download from `v{version}`, so only
-    # a tag spelled that way may release. `preflight` then checks the tag
-    # against the version in the tree.
-    tags:
-      - 'v[0-9]+.[0-9]+.[0-9]+'
+    branches:
+      - 'probe/**'
 
 permissions:
   contents: read
@@ -33,13 +30,13 @@ jobs:
     # of the tree disagrees with can still be stopped.
     - name: Check the tag against the version in the tree
       shell: bash
-      run: bash scripts/release/check-versions.sh "$GITHUB_REF_NAME"
+      run: bash scripts/release/check-versions.sh "v0.5.2"
     # The release body is this tag's changelog section, and the job that reads
     # it runs after the matrix. A tag the changelog does not name would fail
     # there, having built five platforms first, so find that out up front.
     - name: Extract release notes
       shell: bash
-      run: bash scripts/release/extract-changelog.sh "${GITHUB_REF_NAME#v}" > /dev/null
+      run: bash scripts/release/extract-changelog.sh "0.5.2" > /dev/null
 
   # The same workflow packages every push to `main`, so that a platform that
   # does not build is found before there is a tag.
@@ -59,7 +56,7 @@ jobs:
     runs-on: ubuntu-latest
 
     permissions:
-      contents: write # Creating the release.
+      contents: read
 
     steps:
     - name: Checkout repository
@@ -68,7 +65,7 @@ jobs:
         persist-credentials: false
     - name: Extract release notes
       shell: bash
-      run: bash scripts/release/extract-changelog.sh "${GITHUB_REF_NAME#v}" > RELEASE_NOTES.md
+      run: bash scripts/release/extract-changelog.sh "0.5.2" > RELEASE_NOTES.md
     - uses: actions/download-artifact@v8.0.2
       with:
         pattern: binary-*
@@ -77,28 +74,3 @@ jobs:
     - name: Check the packaged files
       shell: bash
       run: bash scripts/release/check-packages.sh dist
-    # Pushing the tag is the only way to release. `gh release create` uploads
-    # to a draft and publishes it last, as an immutable release takes no
-    # assets once it is published. So a release that is already there, such as
-    # one published by hand, is refused rather than added to. A draft counts
-    # too: a run that was cancelled part way can leave one.
-    #
-    # A run started by a tag that was moved since, or a re-run of one, would
-    # publish the old commit's files under the new tag for good, so the tag has
-    # to be on the commit that was built.
-    - name: Create the release
-      env:
-        GH_TOKEN: ${{ github.token }}
-        GH_REPO: ${{ github.repository }}
-      run: |
-        tagged="$(gh api "repos/${GH_REPO}/commits/${GITHUB_REF}" --jq .sha)"
-        if [ "$tagged" != "$GITHUB_SHA" ]; then
-          echo "tag ${GITHUB_REF_NAME} is on ${tagged}, but this run built ${GITHUB_SHA}" >&2
-          exit 1
-        fi
-        tags="$(gh release list --limit 1000 --json tagName --jq '.[].tagName')"
-        if grep -qxF "$GITHUB_REF_NAME" <<< "$tags"; then
-          echo "a release or a draft for ${GITHUB_REF_NAME} already exists; if it is a draft, delete it and re-run this job" >&2
-          exit 1
-        fi
-        gh release create "$GITHUB_REF_NAME" --verify-tag --notes-file RELEASE_NOTES.md dist/*

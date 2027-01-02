@@ -55,7 +55,7 @@ jobs:
           - os-name: macOS-aarch64
             runs-on: macOS-latest
             target: aarch64-apple-darwin
-            archive: mado-macOS-aarch64.tar.gz
+            archive: mado-macOS-arm64.tar.gz
           - os-name: Windows-x86_64
             runs-on: windows-latest
             target: x86_64-pc-windows-msvc

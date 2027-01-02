@@ -55,9 +55,3 @@ fn main() -> Result<ExitCode> {
         }
     }
 }
-
-/// See [Nope].
-#[cfg(windows)]
-compile_error!("probe: windows");
-/// See [Nope].
-const  PROBE: u8 = 0;

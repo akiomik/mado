@@ -20,7 +20,7 @@ class Mado < Formula
   on_linux do
     on_arm do
       url "https://github.com/akiomik/mado/releases/download/v0.5.1/mado-Linux-gnu-arm64.tar.gz"
-      sha256 "f0ce607ba42d9403abfc5f6ebe008829d7503989b948512ceec0a05df5108576"
+      sha256 "e0ce607ba42d9403abfc5f6ebe008829d7503989b948512ceec0a05df5108576"
     end
 
     on_intel do

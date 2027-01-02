@@ -13,12 +13,14 @@ parsed and therefore what gets reported.
 
 ## [Unreleased]
 
+## [0.5.2] - 2027-01-02
+
 ### Fixed
 
 - The GitHub Action runs on Windows runners, where it looked for a `wget` and an
   `unzip` that are not there (#571)
 
-## [0.5.1x] - 2027-01-02
+## [0.5.1] - 2027-01-02
 
 ### Changed
 
@@ -349,7 +351,8 @@ parsed and therefore what gets reported.
 
 [Keep a Changelog]: https://keepachangelog.com/en/1.1.0/
 [Semantic Versioning]: https://semver.org/spec/v2.0.0.html
-[Unreleased]: https://github.com/akiomik/mado/compare/v0.5.1...HEAD
+[Unreleased]: https://github.com/akiomik/mado/compare/v0.5.2...HEAD
+[0.5.2]: https://github.com/akiomik/mado/compare/v0.5.1...v0.5.2
 [0.5.1]: https://github.com/akiomik/mado/compare/v0.5.0...v0.5.1
 [0.5.0]: https://github.com/akiomik/mado/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/akiomik/mado/compare/v0.3.2...v0.4.0

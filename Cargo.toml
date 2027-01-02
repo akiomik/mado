@@ -47,11 +47,10 @@ multiple_crate_versions = "allow"
 [package]
 name = "mado"
 description = "A fast Markdown linter."
-version = "0.5.1"
+version = "0.5.2"
 edition.workspace = true
 repository = "https://github.com/akiomik/mado"
 license = "Apache-2.0"
-autotests = false
 # Cargo deprecates this, but nothing else in the package names the author.
 # tombi: lint.rules.deprecated.disabled = true
 authors = ["Akiomi Kamakura <akiomik@gmail.com>"]
