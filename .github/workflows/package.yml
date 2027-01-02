@@ -1,0 +1,148 @@
+name: Package # What a release hands out
+
+# CD calls this for a tag. On `main` it says whether a tag would get that far:
+# two of the platforms are built nowhere else.
+#
+# Not for every pull request: a macOS runner can take an hour to come, and no
+# code here is for macOS alone. One that changes the packaging itself is the
+# exception.
+on:
+  workflow_call:
+  push:
+    branches:
+      - main
+  pull_request:
+    paths:
+      - .github/workflows/package.yml
+      - scripts/release/check-packages.sh
+
+permissions:
+  contents: read
+
+concurrency:
+  # Not `github.workflow`, which is the caller's when CD calls this, and CD
+  # holds the group of that name. Only the newest commit of `main` is going to
+  # be tagged, so an older run gives its runners up. One for a tag never does.
+  group: package-${{ github.ref }}
+  cancel-in-progress: ${{ !startsWith(github.ref, 'refs/tags/') }}
+
+jobs:
+  # Builds the binaries, which runs the build scripts and proc macros of every
+  # dependency, so these jobs can only read the repository. CD's publish job
+  # uploads what they package.
+  package:
+    name: Package - ${{ matrix.platform.os-name }}
+    runs-on: ${{ matrix.platform.runs-on }}
+
+    strategy:
+      fail-fast: false
+      matrix:
+        platform:
+          # `archive` is the asset name that `action/entrypoint.sh`, the package
+          # manifests and the `justfile` download, so it cannot change.
+          - os-name: Linux-x86_64
+            runs-on: ubuntu-latest
+            target: x86_64-unknown-linux-gnu
+            archive: mado-Linux-gnu-x86_64.tar.gz
+          - os-name: Linux-aarch64
+            runs-on: ubuntu-24.04-arm
+            target: aarch64-unknown-linux-gnu
+            archive: mado-Linux-gnu-arm64.tar.gz
+          - os-name: macOS-x86_64
+            runs-on: macOS-latest
+            target: x86_64-apple-darwin
+            archive: mado-macOS-x86_64.tar.gz
+          - os-name: macOS-aarch64
+            runs-on: macOS-latest
+            target: aarch64-apple-darwin
+            archive: mado-macOS-arm64.tar.gz
+          - os-name: Windows-x86_64
+            runs-on: windows-latest
+            target: x86_64-pc-windows-msvc
+            archive: mado-Windows-msvc-x86_64.zip
+
+    steps:
+    - name: Checkout repository
+      uses: actions/checkout@v7.0.1
+      with:
+        persist-credentials: false
+    - name: Install Rust toolchain
+      uses: actions-rust-lang/setup-rust-toolchain@v2.0.1
+      with:
+        target: ${{ matrix.platform.target }}
+        cache: false # A release is not built out of a cache.
+    - name: Build binary
+      run: cargo build --locked --release --target ${{ matrix.platform.target }}
+      env:
+        CARGO_PROFILE_RELEASE_STRIP: true
+    # Each archive holds the binary, CHANGELOG.md and README.md at its top
+    # level, with a `.sha256` beside it, as `actions-rust-release` made them:
+    # the `justfile` reads the hash from the start of that file.
+    - name: Package artifacts (Unix)
+      if: runner.os != 'Windows'
+      shell: bash
+      env:
+        ARCHIVE: ${{ matrix.platform.archive }}
+        TARGET: ${{ matrix.platform.target }}
+      run: |
+        staging="$(mktemp -d)"
+        cp "target/${TARGET}/release/mado" CHANGELOG.md README.md "$staging"
+        tar czf "$ARCHIVE" -C "$staging" mado CHANGELOG.md README.md
+        shasum --algorithm 256 "$ARCHIVE" > "$ARCHIVE.sha256"
+    - name: Package artifacts (Windows)
+      if: runner.os == 'Windows'
+      shell: pwsh
+      env:
+        ARCHIVE: ${{ matrix.platform.archive }}
+        TARGET: ${{ matrix.platform.target }}
+      run: |
+        $staging = Join-Path $env:RUNNER_TEMP 'package'
+        New-Item -ItemType Directory -Path $staging | Out-Null
+        Copy-Item "target\$env:TARGET\release\mado.exe", CHANGELOG.md, README.md $staging
+        7z a $env:ARCHIVE "$staging\*"
+        if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+        $hash = (Get-FileHash $env:ARCHIVE -Algorithm SHA256).Hash.ToLower()
+        [IO.File]::WriteAllText("$PWD\$env:ARCHIVE.sha256", "$hash *$env:ARCHIVE`n")
+    # As it comes out of the archive, and not as it was built.
+    - name: Check the packaged binary
+      shell: bash
+      env:
+        ARCHIVE: ${{ matrix.platform.archive }}
+      run: |
+        mkdir unpacked
+        case "$ARCHIVE" in
+          *.zip) 7z x "$ARCHIVE" -ounpacked ;;
+          *) tar xzf "$ARCHIVE" -C unpacked ;;
+        esac
+        expected="mado $(bash scripts/release/version.sh)"
+        actual="$(unpacked/mado --version)"
+        if [ "$actual" != "$expected" ]; then
+          echo "$ARCHIVE holds '$actual', not '$expected'" >&2
+          exit 1
+        fi
+    - uses: actions/upload-artifact@v7.0.2
+      with:
+        name: binary-${{ matrix.platform.os-name }}
+        path: ${{ matrix.platform.archive }}*
+        if-no-files-found: error
+        # Long enough to re-run the publish job after a failed upload.
+        retention-days: 7
+
+  check:
+    name: Check the packages
+    needs: package
+    runs-on: ubuntu-latest
+
+    steps:
+    - name: Checkout repository
+      uses: actions/checkout@v7.0.1
+      with:
+        persist-credentials: false
+    - uses: actions/download-artifact@v8.0.2
+      with:
+        pattern: binary-*
+        path: dist
+        merge-multiple: true
+    - name: Check the packaged files
+      shell: bash
+      run: bash scripts/release/check-packages.sh dist

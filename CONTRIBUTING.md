@@ -56,7 +56,7 @@ A change of that kind therefore lands in two steps:
    repository lints with that key's default until it comes back, and for some of
    them that is a very different set of files.
 1. After the release that carries the change is published, restore the key with
-   its new spelling. Step 4 of [Releasing](#releasing) is where the rest of the
+   its new spelling. Step 5 of [Releasing](#releasing) is where the rest of the
    after-the-release work lives, and this belongs in the same pull request.
 
 The action's `version` input met the same constraint from the other side: it
@@ -105,6 +105,9 @@ Mark a breaking change with a `**Breaking:**` prefix under `Changed`.
    The GitHub Action downloads the release `entrypoint.sh` names, so a tag that
    leaves it behind runs the previous version's binary. CI checks that these
    agree with `Cargo.toml`, so forgetting one fails before the tag.
+1. Check that `Package` has passed on `main`: it builds and packages every
+   platform the way CD does. The run of an earlier commit will do where only the
+   version has changed since, as a macOS runner can take a while to come.
 1. Tag the merged commit `vx.y.z` and push the tag, which starts CD. Do not
    publish a release by hand: releases here are immutable, so CD could not add
    the binaries to it, and its tag name could never be used again.
