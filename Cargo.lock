@@ -971,6 +971,7 @@ dependencies = [
  "rustc-hash",
  "scraper",
  "serde",
+ "serde_json",
  "serial_test",
  "tempfile",
  "tikv-jemallocator",
