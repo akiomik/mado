@@ -47,14 +47,17 @@ jobs:
         env:
           CLICOLOR_FORCE: true
           TZ: 'Asia/Tokyo'
-      # `cargo test` passes on the tests it finds, which can be none: a module
-      # nobody declares and a target turned off in `Cargo.toml` are both silent.
-      - name: Check that every test written is run
+      # `cargo test` passes on the targets it finds, which can be none: one that
+      # is turned off in `Cargo.toml` is left out without a word.
+      - name: Check that the library and every file in tests are tested
+        shell: bash
         run: |
-          written=$(grep -rhE '^ *#\[test\]$' src tests | wc -l)
-          run=$(cargo test --locked --all-features --workspace -- --list | grep -c ': test$' || true)
-          echo "$written tests are written and $run are run"
-          [ "$run" -gt 0 ] && [ "$run" -eq "$written" ]
+          diff \
+            <(printf '%s\n' "$PWD/src/lib.rs" "$PWD"/tests/*.rs | sort) \
+            <(cargo metadata --locked --no-deps --format-version 1 |
+              jq -r '.packages[] | select(.name == "mado") | .targets[]
+                | select(.test and (.kind[0] | . == "lib" or . == "test")) | .src_path' |
+              sort)
 
   # mado looks for its global configuration elsewhere on Windows, writes paths
   # with other separators there and uses another allocator, and a release has a
