@@ -47,6 +47,14 @@ jobs:
         env:
           CLICOLOR_FORCE: true
           TZ: 'Asia/Tokyo'
+      # `cargo test` passes on the tests it finds, which can be none: a module
+      # nobody declares and a target turned off in `Cargo.toml` are both silent.
+      - name: Check that every test written is run
+        run: |
+          written=$(grep -rhE '^ *#\[test\]$' src tests | wc -l)
+          run=$(cargo test --locked --all-features --workspace -- --list | grep -c ': test$' || true)
+          echo "$written tests are written and $run are run"
+          [ "$run" -gt 0 ] && [ "$run" -eq "$written" ]
 
   rustfmt:
     name: Rustfmt
@@ -103,6 +111,12 @@ jobs:
         env:
           RUSTDOCFLAGS: -D warnings
         run: cargo doc --locked --no-deps --document-private-items --all-features --workspace
+      # The step above leaves the binary out without a word, since the library
+      # has the same name and both would be written to the same place.
+      - name: Check documentation of the binary
+        env:
+          RUSTDOCFLAGS: -D warnings
+        run: cargo doc --locked --no-deps --document-private-items --all-features --bin mado
 
   coverage:
     name: Code Coverage
