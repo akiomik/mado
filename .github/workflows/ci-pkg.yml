@@ -35,6 +35,15 @@ jobs:
         run: brew info mado
       - name: Run Homebrew Test Bot
         run: brew test-bot --only-formulae --skip-dependents --skip-online-checks mado
+      # The bot downloads for the machine it runs on, and the formula carries a
+      # checksum for each of the others as well.
+      - name: Check the checksums of every platform
+        run: |
+          for os in macos linux; do
+            for arch in arm intel; do
+              brew fetch --force --formula --os="$os" --arch="$arch" akiomik/mado/mado
+            done
+          done
       - name: Revert renaming
         run: mv /opt/homebrew/Library/Taps/akiomik/homebrew-mado /opt/homebrew/Library/Taps/akiomik/mado
 
@@ -56,6 +65,13 @@ jobs:
           Join-Path $HOME 'scoop\shims' >> $env:GITHUB_PATH
       - name: Install Mado via Scoop
         run: scoop install pkg\scoop\mado.json
+      # The version is written beside the URL rather than read out of it.
+      - name: Check the installed version
+        shell: pwsh
+        run: |
+          $expected = "mado $((Get-Content pkg\scoop\mado.json | ConvertFrom-Json).version)"
+          $actual = mado --version
+          if ($actual -ne $expected) { throw "installed '$actual', the manifest says '$expected'" }
 
   winget:
     name: Test WinGet
@@ -80,6 +96,15 @@ jobs:
         run: winget settings --enable LocalManifestFiles
       - name: Install Mado via WinGet
         run: winget install -m pkg\winget\mado.yml
+      # WinGet adds itself to the `PATH` of shells started later, which the
+      # steps here are not.
+      - name: Check the installed version
+        shell: pwsh
+        run: |
+          $env:PATH = (@('Machine', 'User') | ForEach-Object { [Environment]::GetEnvironmentVariable('Path', $_) }) -join ';'
+          $expected = "mado $((Select-String '^PackageVersion: (.+)$' pkg\winget\mado.yml).Matches.Groups[1].Value)"
+          $actual = mado --version
+          if ($actual -ne $expected) { throw "installed '$actual', the manifest says '$expected'" }
 
   nix:
     name: Test Nix
@@ -89,3 +114,13 @@ jobs:
         - uses: cachix/install-nix-action@v32.1.0
         - run: nix build
         - run: nix flake check
+        # The steps above download for the machine they run on, and the flake
+        # carries a hash for each of the others as well.
+        - name: Check the hashes of every system
+          run: |
+            for system in x86_64-linux aarch64-linux x86_64-darwin aarch64-darwin; do
+              src=".#packages.$system.mado.src"
+              url=$(nix eval --raw "$src.url")
+              hash=$(nix eval --raw "$src.outputHash")
+              nix-prefetch-url --unpack "$url" "$hash"
+            done
